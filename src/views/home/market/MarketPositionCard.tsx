@@ -112,7 +112,7 @@ export default function MarketPositionCard({ market, position, futurePosition, i
       labelId: 'market.healthFactor',
       value: parseFloat(formatUnits(position.healthFactor, 18)).toFixed(2),
       future:
-        viewedAccount && isChanged && futurePosition
+        isChanged && futurePosition
           ? // Max repay can leave residual (or negative) shares after rounding, so anything at or below zero is fully repaid.
             (futurePosition.borrowAssets ?? 0n) <= 0n
             ? '∞'
