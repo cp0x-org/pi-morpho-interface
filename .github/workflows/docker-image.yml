@@ -107,10 +107,16 @@ jobs:
           for t in ${EXTRA_TAGS}; do ALL_TAGS="${ALL_TAGS}, \`${t}\`"; done
 
           {
-            echo "## 🐳 ${REF}"
+            echo "## Docker image"
+            echo
+            # the image reference alone in a code block: GitHub shows a copy button, triple-click selects the whole line
+            echo '```text'
+            echo "${REF}"
+            echo '```'
             echo
             echo "| | |"
             echo "|---|---|"
+            echo "| Image | \`${REF}\` |"
             echo "| Type | ${KIND} |"
             echo "| Tags | ${ALL_TAGS} |"
             echo "| Digest | \`${DIGEST}\` |"
