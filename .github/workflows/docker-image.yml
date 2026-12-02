@@ -88,7 +88,7 @@ jobs:
             --cache-from type=gha
             --cache-to type=gha,mode=max
             --provenance=false
-        run: ./build.sh "${{ steps.meta.outputs.version }}"
+        run: bash ./build.sh "${{ steps.meta.outputs.version }}"
 
       - name: Write job summary
         shell: bash
