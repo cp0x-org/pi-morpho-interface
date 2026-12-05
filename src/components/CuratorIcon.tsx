@@ -1,28 +1,37 @@
 import React, { useState } from 'react';
 import Box from '@mui/material/Box';
 import { Avatar } from '@mui/material';
-interface TokenIconProps {
-  symbol: string;
+
+interface CuratorIconProps {
+  name: string;
+  /** Icon URL from the Morpho API, used when there is no local one in public/curators. */
+  image?: string | null;
 }
-export const CuratorIcon = ({ symbol }: TokenIconProps) => {
-  const normalizedSymbol = symbol.toLowerCase();
-  const [iconUrl, setIconUrl] = useState(`/curators/${normalizedSymbol}.svg`);
-  const [triedPng, setTriedPng] = useState(false);
+
+/** "Steakhouse Financial" -> "steakhouse-financial": the file name in public/curators. */
+export const curatorSlug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+export const CuratorIcon = ({ name, image }: CuratorIconProps) => {
+  const slug = curatorSlug(name);
+  const sources = [`/curators/${slug}.svg`, `/curators/${slug}.png`, image].filter(Boolean) as string[];
+  const [index, setIndex] = useState(0);
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
-    if (!triedPng) {
-      // попробуем png, если svg не загрузился
-      setIconUrl(`/curators/${normalizedSymbol}.png`);
-      setTriedPng(true);
+    if (index + 1 < sources.length) {
+      setIndex(index + 1);
     } else {
-      // если и png не загрузился — скрыть
+      // no source loaded: hide the icon
       (e.target as HTMLImageElement).style.display = 'none';
     }
   };
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-      <Avatar src={iconUrl} alt={`${symbol} icon`} sx={{ width: 24, height: 24 }} onError={handleError} />
+      <Avatar src={sources[index]} alt={`${name} icon`} sx={{ width: 24, height: 24 }} slotProps={{ img: { onError: handleError } }} />
     </Box>
   );
 };

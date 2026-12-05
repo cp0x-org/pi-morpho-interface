@@ -12,11 +12,9 @@ export interface Chain {
 }
 export interface CuratorAddresses {
   address: string;
-  chainId: number;
 }
 
 export interface Curators {
-  id: string;
   name: string;
   image: string;
   addresses: CuratorAddresses[];

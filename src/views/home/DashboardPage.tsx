@@ -26,6 +26,7 @@ import { DECIMALS_SCALE_FACTOR, formatShortUSDS, formatTokenAmount, shortenAddre
 import { type Address, formatUnits } from 'viem';
 import { AccountLookup } from 'components/ViewedAccount';
 import { CuratorIcon } from 'components/CuratorIcon';
+import type { VaultCurator } from 'types/morpho';
 import { TokenIcon } from 'components/TokenIcon';
 import { getChainName } from 'utils/chains';
 import { routes } from 'utils/routes';
@@ -343,9 +344,9 @@ export default function DashboardPage() {
                           <TableCell>$ {formatShortUSDS(parseFloat(position.vault.state.totalAssetsUsd))}</TableCell>
                           <TableCell>
                             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                              {position.vault.state.curators?.map((curator: any) => (
-                                <Box key={curator.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                  <CuratorIcon symbol={curator.id} /> {curator.name ? curator.name : curator.id}
+                              {position.vault.state.curators?.map((curator: VaultCurator) => (
+                                <Box key={curator.name} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <CuratorIcon name={curator.name} image={curator.image} /> {curator.name}
                                 </Box>
                               ))}
                             </Box>
