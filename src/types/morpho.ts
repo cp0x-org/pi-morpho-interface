@@ -70,8 +70,8 @@ export interface VaultState {
 }
 
 export interface VaultCurator {
-  id: string;
   name: string;
+  image: string | null;
 }
 
 export interface VaultAsset {
