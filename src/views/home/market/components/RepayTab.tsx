@@ -13,6 +13,7 @@ import { dispatchError, dispatchSuccess } from 'utils/snackbar';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
+import ApprovalLabel from 'components/ApprovalLabel';
 import { TokenIcon } from 'components/TokenIcon';
 import { CustomInput } from 'components/CustomInput';
 import Divider from '@mui/material/Divider';
@@ -471,7 +472,7 @@ const RepayTab: FC<RepayTabProps> = ({
       if (approveTx.txState === 'error') {
         return intl.formatMessage({ id: 'common.approvalFailed' });
       }
-      return intl.formatMessage({ id: 'common.approve' }, { symbol: market?.loanAsset.symbol || '' });
+      return <ApprovalLabel symbol={market?.loanAsset.symbol} />;
     }
 
     if (repayTx.txState === 'submitting' || repayTx.txState === 'submitted') {

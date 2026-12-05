@@ -13,6 +13,7 @@ import { useRefreshAfterTransaction } from 'hooks/useRefreshAfterTransaction';
 import { BalanceReadError } from 'components/BalanceReadError';
 
 import { parseUnits } from 'viem';
+import ApprovalLabel from 'components/ApprovalLabel';
 import { TokenIcon } from 'components/TokenIcon';
 import { CustomInput } from 'components/CustomInput';
 import { INPUT_DECIMALS } from '@/appconfig';
@@ -321,7 +322,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
       if (approveTx.txState === 'error') {
         return intl.formatMessage({ id: 'common.approvalFailed' });
       }
-      return intl.formatMessage({ id: 'common.approve' }, { symbol: vaultData?.asset.symbol || '' });
+      return <ApprovalLabel symbol={vaultData?.asset.symbol} />;
     }
 
     if (depositTx.txState === 'submitting') {

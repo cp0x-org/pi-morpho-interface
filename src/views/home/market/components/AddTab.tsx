@@ -12,6 +12,7 @@ import { dispatchError, dispatchSuccess } from 'utils/snackbar';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
+import ApprovalLabel from 'components/ApprovalLabel';
 import { TokenIcon } from 'components/TokenIcon';
 import { useTheme } from '@mui/material/styles';
 import { INPUT_DECIMALS, getMorphoAddress } from '@/appconfig';
@@ -381,7 +382,7 @@ const AddTab: FC<AddTabProps> = ({
       if (approveTx.txState === 'error') {
         return intl.formatMessage({ id: 'common.approvalFailed' });
       }
-      return intl.formatMessage({ id: 'common.approve' }, { symbol: market?.collateralAsset.symbol || '' });
+      return <ApprovalLabel symbol={market?.collateralAsset.symbol} />;
     }
 
     if (addCollateralTx.txState === 'submitting' || addCollateralTx.txState === 'submitted') {
