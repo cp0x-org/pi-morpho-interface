@@ -8,6 +8,9 @@ name: Docker Build
 #
 # Pushing to main, pushing a tag or publishing a release does not start it.
 # The resulting image reference and a link to the package are printed in the job summary.
+#
+# This repository adds a second job to the shared workflow: the Go caching proxy from backend/ is
+# built with the same version as ghcr.io/<owner>/<repo>-proxy (see deploy/ for running both).
 
 on:
   workflow_dispatch:
@@ -27,6 +30,8 @@ jobs:
     outputs:
       image: ${{ steps.meta.outputs.image }}
       version: ${{ steps.meta.outputs.version }}
+      extra_tags: ${{ steps.meta.outputs.extra_tags }}
+      kind: ${{ steps.meta.outputs.kind }}
 
     steps:
       - name: Checkout
@@ -132,3 +137,83 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
           echo "::notice title=Docker image::${REF} (${DIGEST})"
+
+  proxy:
+    name: Build & push proxy (backend/)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # same name as the frontend image with a -proxy suffix, same version and extra tags
+      IMAGE: ${{ needs.build.outputs.image }}-proxy
+      VERSION: ${{ needs.build.outputs.version }}
+      EXTRA_TAGS: ${{ needs.build.outputs.extra_tags }}
+      KIND: ${{ needs.build.outputs.kind }}
+      PLATFORMS: linux/amd64,linux/arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push backend/
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_ARGS=(-t "${IMAGE}:${VERSION}")
+          for t in ${EXTRA_TAGS}; do TAG_ARGS+=(-t "${IMAGE}:${t}"); done
+          echo "Building ${IMAGE}:${VERSION} (${EXTRA_TAGS:-no extra tags}) for ${PLATFORMS}..."
+          docker buildx build \
+            --platform "${PLATFORMS}" \
+            "${TAG_ARGS[@]}" \
+            --cache-from type=gha,scope=proxy \
+            --cache-to type=gha,mode=max,scope=proxy \
+            --provenance=false \
+            --push \
+            backend
+
+      - name: Write job summary
+        shell: bash
+        run: |
+          set -euo pipefail
+          REF="${IMAGE}:${VERSION}"
+          DIGEST="$(docker buildx imagetools inspect "$REF" --format '{{.Manifest.Digest}}')"
+          PACKAGE_URL="https://github.com/${GITHUB_REPOSITORY}/pkgs/container/${GITHUB_REPOSITORY#*/}-proxy"
+
+          ALL_TAGS="\`${VERSION}\`"
+          for t in ${EXTRA_TAGS}; do ALL_TAGS="${ALL_TAGS}, \`${t}\`"; done
+
+          {
+            echo "## Docker image: proxy (backend/)"
+            echo
+            echo '```text'
+            echo "${REF}"
+            echo '```'
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Image | \`${REF}\` |"
+            echo "| Type | ${KIND} |"
+            echo "| Tags | ${ALL_TAGS} |"
+            echo "| Digest | \`${DIGEST}\` |"
+            echo "| Package | ${PACKAGE_URL} |"
+            echo
+            echo "Run both images together with \`deploy/docker-compose.yml\` (set \`VERSION=${VERSION}\` in \`deploy/.env\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "::notice title=Docker image (proxy)::${REF} (${DIGEST})"

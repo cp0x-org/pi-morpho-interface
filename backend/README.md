@@ -40,6 +40,8 @@ Tests: `make test`. Build an image: `make docker-build VERSION=0.1.0`.
 
 ## Wiring it in front of the frontend
 
+Ready-made server setup (frontend + proxy + Redis, host nginx config): see [`deploy/`](../deploy/README.md).
+
 Option A, edge nginx on the server (no change to the frontend container at all):
 
 ```nginx

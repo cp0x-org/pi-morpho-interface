@@ -1,0 +1,55 @@
+# Server deployment of the Morpho interface: the frontend, the Go caching proxy for the Morpho
+# REST API (backend/) and Redis for the proxy's cache. Both images come from the "Docker Build"
+# GitHub Action, with the same version.
+#
+#   cp .env.example .env            # set VERSION, MORPHO_REST_PRIVATE_API_KEY, MORPHO_CONFIG_FILE
+#   docker compose pull && docker compose up -d
+#   curl -sI http://127.0.0.1:3007/morpho-api/v0/chains | grep -i x-cache
+#
+# The frontend's own nginx normally forwards /morpho-api/ straight to api.morpho.org; here its config
+# template is replaced by nginx/frontend.conf.template, which sends /morpho-api/ to the proxy service
+# instead. The private API key is therefore set on the proxy only and never reaches the frontend container.
+
+services:
+  frontend:
+    image: ghcr.io/cp0x-org/pi-morpho-interface:${VERSION:-latest}
+    ports:
+      # the host nginx (nginx/morpho.cp0x.com.conf) proxies https://morpho.cp0x.com to this port
+      - '127.0.0.1:3007:80'
+    volumes:
+      # RPC endpoints (with your keys), read by the browser at runtime from /config.js
+      - ${MORPHO_CONFIG_FILE:-./config.js}:/usr/share/nginx/html/config.js:ro
+      # /morpho-api/ -> proxy service (see the note above)
+      - ./nginx/frontend.conf.template:/etc/nginx/morpho.conf.template:ro
+    depends_on:
+      - proxy
+    restart: unless-stopped
+
+  proxy:
+    image: ghcr.io/cp0x-org/pi-morpho-interface-proxy:${VERSION:-latest}
+    # MORPHO_REST_PRIVATE_API_KEY, UPSTREAM_RPS, REFRESH_INTERVAL, ... (see .env.example and backend/README.md)
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      # only needed when the host nginx sends /morpho-api/ here directly (variant B in nginx/morpho.cp0x.com.conf)
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  redis:
+    image: redis:alpine
+    command: ['redis-server', '--maxmemory', '256mb', '--maxmemory-policy', 'allkeys-lru', '--save', '60', '1']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  redis-data:
