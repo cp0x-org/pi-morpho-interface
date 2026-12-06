@@ -44,12 +44,10 @@ export const MorphoRequests = {
             totalAssets
             totalAssetsUsd
             curators {
-              id
               name
               image
               addresses {
                 address
-                chainId
               }
             }
           }
@@ -86,7 +84,6 @@ export const MorphoRequests = {
           avgNetApy
           curators {
             items {
-              id
               name
               image
             }
@@ -122,12 +119,10 @@ export const MorphoRequests = {
           avgNetApy
           curators {
             items {
-              id
               name
               image
               addresses {
                 address
-                chainId
               }
             }
           }
@@ -304,8 +299,8 @@ export const MorphoRequests = {
               totalAssetsUsd
               avgNetApy
               curators {
-                id
                 name
+                image
               }
             }
             asset {
@@ -328,8 +323,8 @@ export const MorphoRequests = {
             avgNetApy
             curators {
               items {
-                id
                 name
+                image
               }
             }
             asset {

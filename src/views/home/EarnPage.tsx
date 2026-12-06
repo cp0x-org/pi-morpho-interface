@@ -295,8 +295,8 @@ export default function EarnPage() {
                     <TableCell>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {position.vault.state.curators?.map((curator) => (
-                          <Box key={curator?.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <CuratorIcon symbol={curator?.id} /> {curator.name ? curator.name : curator?.id}
+                          <Box key={curator.name} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <CuratorIcon name={curator.name} image={curator.image} /> {curator.name}
                           </Box>
                         ))}
                       </Box>
@@ -584,8 +584,8 @@ export default function EarnPage() {
                 <TableCell>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {vault.state.curators?.map((curator) => (
-                      <Box key={curator?.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <CuratorIcon symbol={curator?.id} /> {curator.name ? curator.name : curator?.id}
+                      <Box key={curator.name} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <CuratorIcon name={curator.name} image={curator.image} /> {curator.name}
                       </Box>
                     ))}
                   </Box>

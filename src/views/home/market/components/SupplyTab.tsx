@@ -12,6 +12,7 @@ import { dispatchError, dispatchSuccess } from 'utils/snackbar';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
+import ApprovalLabel from 'components/ApprovalLabel';
 import { TokenIcon } from 'components/TokenIcon';
 import { useTheme } from '@mui/material/styles';
 import { INPUT_DECIMALS, getMorphoAddress } from '@/appconfig';
@@ -358,7 +359,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
       if (approveTx.txState === 'error') {
         return intl.formatMessage({ id: 'common.approvalFailed' });
       }
-      return intl.formatMessage({ id: 'common.approve' }, { symbol: market?.loanAsset.symbol || '' });
+      return <ApprovalLabel symbol={market?.loanAsset.symbol} />;
     }
 
     if (supplyTx.txState === 'submitting' || supplyTx.txState === 'submitted') {
