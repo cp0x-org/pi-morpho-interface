@@ -14,7 +14,8 @@ the frontend changes. Put this service where those requests land and it will:
   APY averages, tokens, prices; per-vault details, state, APY, asset, price), mirroring the requests
   `src/api/morphoRest.ts` makes, so even the first visitor gets cache hits;
 - remember every other GET a client asked for and keep refreshing it for `CACHE_TRACK_KEEP` (24h);
-- never cache per-user data (`/users/`, `/positions`) or non-GET requests, and never overwrite a good
+- never cache per-user data (`/users/`, `/positions`), the Midnight fixed-rate API (`/v0/midnight/`: order
+  books and quotes must be live) or non-GET requests, and never overwrite a good
   cached answer with a 4xx/5xx from a failed refresh;
 - throttle itself against the upstream: the public `api.morpho.org` sits behind a CloudFront
   rate-based rule and blocks a bursting IP for minutes, so all upstream calls share a token bucket
@@ -59,6 +60,18 @@ https upstream, so that needs a small change in `docker/nginx.conf.template` fir
 Both `/morpho-api/v0/chains` and `/v0/chains` are accepted, so either keeping or stripping the
 prefix in nginx works.
 
+## The private API key
+
+The key lives only in this service, as the `MORPHO_REST_PRIVATE_API_KEY` environment variable. It is sent
+upstream as `x-api-key`, never returned to the browser, and the logs print only whether a key is set.
+
+- Locally: `cp .env.example .env` and put the key into `.env` (git-ignored; `make run` and
+  `docker compose` read it). Never put it into `public/config.js` or any `VITE_*` variable: those are shipped
+  to the browser.
+- On the server: set the variable in the environment of the proxy container only, for example in the
+  `environment:` block of the compose service, in an `env_file` outside the repository, or in the
+  secret store of the host. The frontend container does not need it.
+
 ## Configuration
 
 All settings are environment variables; see `.env.example`. The important ones:
@@ -74,7 +87,7 @@ All settings are environment variables; see `.env.example`. The important ones:
 | `REFRESH_SEED` | `true` | Pre-warm directories and every per-market / per-vault request |
 | `CACHE_TTL` | `3h` | Safety net: how long an entry may be served if refreshes keep failing |
 | `CACHE_TRACK_KEEP` | `24h` | Keep refreshing a request this long after a client last asked for it |
-| `CACHE_BYPASS` | `/users/,/positions` | Path substrings that are never cached |
+| `CACHE_BYPASS` | `/users/,/positions,/midnight/` | Path substrings that are never cached |
 | `PROXY_PREFIX` | `/morpho-api` | Prefix stripped from incoming paths |
 | `CORS_ORIGINS` | empty | Enable CORS when the frontend lives on another origin |
 | `REDIS_URL` | empty | Use Redis instead of the in-memory cache |

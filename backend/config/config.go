@@ -61,7 +61,7 @@ type Proxy struct {
 	// Requests without the prefix are forwarded as-is, so both `/morpho-api/v0/chains` and `/v0/chains` work.
 	Prefix string `env:"PROXY_PREFIX" envDefault:"/morpho-api"`
 	// Bypass lists path substrings that are never cached (per-user data).
-	Bypass []string `env:"CACHE_BYPASS" envDefault:"/users/,/positions"`
+	Bypass []string `env:"CACHE_BYPASS" envDefault:"/users/,/positions,/midnight/"`
 	// CORSOrigins enables CORS for the listed origins; leave empty when the proxy is same-origin.
 	CORSOrigins []string `env:"CORS_ORIGINS"`
 }

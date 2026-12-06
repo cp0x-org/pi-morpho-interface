@@ -39,7 +39,7 @@ func (nopLogger) Fatal(any, ...any)    {}
 
 func newSvc(up *fakeUpstream) (*Service, *cache.Memory) {
 	mem := cache.NewMemory()
-	return New(mem, up, time.Minute, []string{"/users/", "/positions"}, nopLogger{}), mem
+	return New(mem, up, time.Minute, []string{"/users/", "/positions", "/midnight/"}, nopLogger{}), mem
 }
 
 func TestHandleMissThenHit(t *testing.T) {
@@ -62,6 +62,23 @@ func TestHandleBypassesUserData(t *testing.T) {
 	up := &fakeUpstream{status: 200}
 	svc, mem := newSvc(up)
 	req := entities.NewGet("/v0/blue/users/0xabc/positions", "chain_ids=1")
+
+	for range 2 {
+		_, status, err := svc.Handle(context.Background(), req)
+		require.NoError(t, err)
+		assert.Equal(t, entities.CacheBypass, status)
+	}
+	assert.EqualValues(t, 2, up.calls.Load())
+	entries, tracked := mem.Len()
+	assert.Zero(t, entries)
+	assert.Zero(t, tracked)
+}
+
+func TestHandleBypassesMidnight(t *testing.T) {
+	// The fixed-rate order book and quotes must always be live, so the whole Midnight API is bypassed.
+	up := &fakeUpstream{status: 200}
+	svc, mem := newSvc(up)
+	req := entities.NewGet("/v0/midnight/book", "chain_id=1&market_id=0xabc")
 
 	for range 2 {
 		_, status, err := svc.Handle(context.Background(), req)
