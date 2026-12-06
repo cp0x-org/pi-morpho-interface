@@ -577,7 +577,7 @@ export default function EarnPage() {
                 </TableCell>
                 <TableCell>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {vault.state.curators?.map((curator) => (
+                    {vault.state?.curators?.map((curator) => (
                       <Box key={curator.name} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <CuratorIcon name={curator.name} image={curator.image} /> {curator.name}
                       </Box>
