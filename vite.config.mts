@@ -9,6 +9,13 @@ export default defineConfig(({ mode }) => {
   // const API_URL = `${env.VITE_APP_BASE_NAME}`;
   const API_URL = '/';
   const PORT = 3000;
+  // Dev-only stand-in for the nginx proxy in the container (docker/nginx.conf.template):
+  // the app calls same-origin /morpho-api/*. With MORPHO_API_PROXY set (e.g. http://localhost:8080) the
+  // requests go to the Go caching proxy from backend/ unchanged (it strips the prefix and holds the key);
+  // otherwise forward them to Morpho directly and keep the optional private key server-side.
+  const morphoApiProxy = env.MORPHO_API_PROXY;
+  const morphoApiKey = env.MORPHO_REST_PRIVATE_API_KEY;
+  const morphoApiHost = morphoApiKey ? 'private.api.morpho.org' : 'api.morpho.org';
 
   return {
     server: {
@@ -16,7 +23,17 @@ export default defineConfig(({ mode }) => {
       open: true,
       // this sets a default port to 3000
       port: PORT,
-      host: true
+      host: true,
+      proxy: {
+        '/morpho-api': morphoApiProxy
+          ? { target: morphoApiProxy, changeOrigin: true }
+          : {
+              target: `https://${morphoApiHost}`,
+              changeOrigin: true,
+              rewrite: (path) => path.replace(/^\/morpho-api/, ''),
+              headers: morphoApiKey ? { 'x-api-key': morphoApiKey } : undefined
+            }
+      }
     },
     build: {
       chunkSizeWarningLimit: 1600
