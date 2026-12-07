@@ -151,6 +151,7 @@ function MarketPositionsPanel({ market, snapshot, loading, error }: {
   const positions = snapshot?.positions ?? [];
   if (!positions.length) return <Typography variant="body2" color="text.secondary"><FormattedMessage id="market.advanced.noBorrowers" /></Typography>;
   const sortedPositions = [...positions].sort((a, b) => b.borrowAssets - a.borrowAssets);
+  const liquidationBonusRate = liquidationBonusRateFromLltv(Number(market.lltv) / 1e18);
   return (
     <Box>
       <Box sx={{ overflowX: 'auto' }}>
@@ -161,9 +162,11 @@ function MarketPositionsPanel({ market, snapshot, loading, error }: {
             <Box component="th"><FormattedMessage id="market.advanced.collateral" /></Box>
             <Box component="th"><FormattedMessage id="market.advanced.ltv" /></Box>
             <Box component="th"><FormattedMessage id="market.advanced.healthFactor" /></Box>
+            <Box component="th"><FormattedMessage id="market.advanced.liquidationPrice" /></Box>
+            <Box component="th"><FormattedMessage id="market.advanced.grossIncentive" /></Box>
           </Box></Box>
           <Box component="tbody">
-            {sortedPositions.slice(0, visibleCount).map((position) => <PositionRow key={position.address} market={market} position={position} />)}
+            {sortedPositions.slice(0, visibleCount).map((position) => <PositionRow key={position.address} market={market} position={position} oraclePrice={snapshot?.oraclePrice ?? null} liquidationBonusRate={liquidationBonusRate} />)}
           </Box>
         </Box>
       </Box>
@@ -176,7 +179,7 @@ function MarketPositionsPanel({ market, snapshot, loading, error }: {
   );
 }
 
-function PositionRow({ market, position }: { market: MarketInterface; position: MarketBorrowerPosition }) {
+function PositionRow({ market, position, oraclePrice, liquidationBonusRate }: { market: MarketInterface; position: MarketBorrowerPosition; oraclePrice: number | null; liquidationBonusRate: number | null }) {
   const intl = useIntl();
   const explorer = useExplorerUrl(market.chain.id);
   const addressUrl = explorer.address(position.address);
@@ -191,14 +194,39 @@ function PositionRow({ market, position }: { market: MarketInterface; position: 
           <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>{shortAddress(position.address)}</Typography>
         )}
       </Box>
-      <Box component="td">{formatTokenAmount(position.borrowAssets)} {market.loanAsset.symbol}<Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>({formatUsd(position.borrowAssetsUsd, intl)})</Typography></Box>
-      <Box component="td">{formatTokenAmount(position.collateralAssets)} {market.collateralAsset.symbol}<Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>({formatUsd(position.collateralAssetsUsd, intl)})</Typography></Box>
+      <Box component="td">{formatTokenAmount(position.borrowAssets)}<Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>({formatUsd(position.borrowAssetsUsd, intl)})</Typography></Box>
+      <Box component="td">{formatTokenAmount(position.collateralAssets)}<Typography component="span" variant="caption" color="text.secondary" sx={{ ml: 0.5 }}>({formatUsd(position.collateralAssetsUsd, intl)})</Typography></Box>
       <Box component="td">{position.ltv == null ? intl.formatMessage({ id: 'common.naShort' }) : intl.formatNumber(position.ltv, { style: 'percent', maximumFractionDigits: 2 })}</Box>
       <Box component="td" sx={{ color: position.healthFactor != null && position.healthFactor <= 1 ? 'error.main' : undefined, fontWeight: 600 }}>
         {position.healthFactor == null ? intl.formatMessage({ id: 'common.naShort' }) : intl.formatNumber(position.healthFactor, { maximumFractionDigits: 3 })}
       </Box>
+      <Box component="td"><LiquidationPriceValue healthFactor={position.healthFactor} oraclePrice={oraclePrice} intl={intl} /></Box>
+      <Box component="td">{liquidationBonusRate == null || position.borrowAssetsUsd == null ? intl.formatMessage({ id: 'common.naShort' }) : formatUsd(position.borrowAssetsUsd * liquidationBonusRate, intl)}</Box>
     </Box>
   );
+}
+
+function LiquidationPriceValue({ healthFactor, oraclePrice, intl }: { healthFactor: number | null; oraclePrice: number | null; intl: ReturnType<typeof useIntl> }) {
+  if (healthFactor == null || !Number.isFinite(healthFactor) || healthFactor <= 0) {
+    return <Typography component="span" variant="body2">{intl.formatMessage({ id: 'common.naShort' })}</Typography>;
+  }
+  if (healthFactor <= 1) {
+    return <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+      <Typography variant="body2" color="error.main"><FormattedMessage id="market.advanced.liquidatable" /></Typography>
+      <Typography variant="caption" color="text.secondary">HF ≤ 1</Typography>
+    </Box>;
+  }
+  const movePct = (1 / healthFactor - 1) * 100;
+  const price = oraclePrice != null && oraclePrice > 0 ? oraclePrice / healthFactor : null;
+  return <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+    <Typography variant="body2">{intl.formatNumber(movePct, { maximumFractionDigits: 2 })}%</Typography>
+    {price == null ? <Typography variant="caption" color="text.secondary">{intl.formatMessage({ id: 'common.naShort' })}</Typography> : <Typography variant="caption" color="text.secondary">@ {intl.formatNumber(price, { maximumFractionDigits: 8 })}</Typography>}
+  </Box>;
+}
+
+function liquidationBonusRateFromLltv(lltv: number): number | null {
+  if (!Number.isFinite(lltv) || lltv <= 0) return null;
+  return Math.min(1.15, 1 / (0.7 + 0.3 * lltv)) - 1;
 }
 
 function LiquidationRiskPanel({ market, snapshot, loading, error }: {
@@ -294,23 +322,23 @@ function LiquidationRiskChart({ points, market, oraclePrice }: { points: Liquida
         <Button size="small" variant={!fullRange ? 'contained' : 'outlined'} onClick={() => setFullRange(false)}><FormattedMessage id="market.advanced.defaultRiskRange" /></Button>
         <Button size="small" variant={fullRange ? 'contained' : 'outlined'} onClick={() => setFullRange(true)}><FormattedMessage id="market.advanced.fullRiskRange" /></Button>
       </Box>}
-      <Box component="svg" role="img" aria-label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} viewBox="0 0 780 320" sx={{ display: 'block', width: '100%', minWidth: 440, height: 'auto', fontFamily: 'inherit', color: 'primary.main' }}>
+      <Box component="svg" role="img" aria-label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} viewBox="0 0 780 306" sx={{ display: 'block', width: '100%', minWidth: 440, height: 'auto', fontFamily: 'inherit', color: 'primary.main' }}>
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const value = maxDebt * fraction;
           const yy = y(value);
           return <g key={fraction}>
             <line x1={plot.left} x2={plot.right} y1={yy} y2={yy} stroke="currentColor" opacity="0.12" />
-            <text x={plot.left - 10} y={yy + 4} textAnchor="end" fill="currentColor" opacity="0.65" fontSize="13">{formatCompactUsd(value)}</text>
+            <text x={plot.left - 10} y={yy + 4} textAnchor="end" fill="currentColor" opacity="0.65" fontSize="10">{formatCompactUsd(value)}</text>
           </g>;
         })}
         {xTicks.map((value) => <g key={value}>
           <line x1={x(value)} x2={x(value)} y1={plot.top} y2={plot.bottom} stroke="currentColor" opacity="0.08" />
-          <text x={x(value)} y={plot.bottom + 18} textAnchor="middle" fill="currentColor" opacity="0.65" fontSize="13">{value === 0 ? '0%' : `−${value}%`}</text>
+          <text x={x(value)} y={plot.bottom + 18} textAnchor="middle" fill="currentColor" opacity="0.65" fontSize="10">{value === 0 ? '0%' : `−${value}%`}</text>
         </g>)}
-        <path d={path} fill="none" stroke="currentColor" strokeWidth="2.5" />
-        {chartPoints.map((point) => <circle key={point.shockPct} cx={x(point.shockPct)} cy={y(point.cumulativeDebtUsd)} r="5" fill="currentColor" style={{ cursor: 'pointer' }} onMouseEnter={(event) => updateTooltip(point, event)} onMouseMove={(event) => updateTooltip(point, event)} onMouseLeave={() => setHoveredPoint(null)} />)}
-        <text x={(plot.left + plot.right) / 2} y="310" textAnchor="middle" fill="currentColor" opacity="0.75" fontSize="13"><FormattedMessage id="market.advanced.oraclePriceMove" /></text>
-        <text transform={`translate(14 ${(plot.top + plot.bottom) / 2}) rotate(-90)`} textAnchor="middle" fill="currentColor" opacity="0.75" fontSize="13"><FormattedMessage id="market.advanced.cumulativeLiquidatableDebt" /></text>
+        <path d={path} fill="none" stroke="currentColor" strokeWidth="2" />
+        {chartPoints.map((point) => <circle key={point.shockPct} cx={x(point.shockPct)} cy={y(point.cumulativeDebtUsd)} r="7" fill="transparent" style={{ cursor: 'pointer' }} onMouseEnter={(event) => updateTooltip(point, event)} onMouseMove={(event) => updateTooltip(point, event)} onMouseLeave={() => setHoveredPoint(null)} />)}
+        <text x={(plot.left + plot.right) / 2} y="296" textAnchor="middle" fill="currentColor" opacity="0.75" fontSize="10"><FormattedMessage id="market.advanced.oraclePriceMove" /></text>
+        <text transform={`translate(28 ${(plot.top + plot.bottom) / 2}) rotate(-90)`} textAnchor="middle" fill="currentColor" opacity="0.75" fontSize="10"><FormattedMessage id="market.advanced.cumulativeLiquidatableDebt" /></text>
       </Box>
       {hoveredPoint && <Paper role="tooltip" elevation={5} sx={{ position: 'fixed', zIndex: 'tooltip', left: hoveredPoint.left, top: hoveredPoint.top, width: 'max-content', minWidth: 280, maxWidth: 'min(460px, calc(100vw - 32px))', px: 1.5, py: 0, border: 1, borderColor: 'divider', borderRadius: 1, pointerEvents: 'none', fontSize: 13 }}>
         <Box sx={{ py: 1.25, display: 'grid', gap: 0.4 }}>
@@ -350,7 +378,7 @@ function AdvancedLoading({ label }: { label: string }) {
 const advancedTableSx = {
   width: '100%',
   borderCollapse: 'collapse',
-  minWidth: 680,
+  minWidth: 980,
   '& th, & td': { py: 1, px: 1, borderBottom: 1, borderColor: 'divider', textAlign: 'right', whiteSpace: 'nowrap' },
   '& th:first-of-type, & td:first-of-type': { textAlign: 'left' },
   '& th': { color: 'text.secondary', fontSize: '0.75rem', fontWeight: 600 }

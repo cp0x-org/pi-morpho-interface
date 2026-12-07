@@ -246,6 +246,8 @@
       "collateral": "Collateral",
       "ltv": "LTV",
       "healthFactor": "Health factor",
+      "liquidationPrice": "Liquidation price",
+      "liquidatable": "Liquidatable",
       "oraclePriceMove": "Oracle price move (%)",
       "cumulativeLiquidatableDebt": "Cumulative liquidatable debt (USD)",
       "stepPositions": "+{count, plural, one {# position} other {# positions}}",

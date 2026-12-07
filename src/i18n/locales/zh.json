@@ -246,6 +246,8 @@
       "collateral": "抵押品",
       "ltv": "贷款价值比",
       "healthFactor": "健康系数",
+      "liquidationPrice": "清算价格",
+      "liquidatable": "可清算",
       "oraclePriceMove": "预言机价格变动（%）",
       "cumulativeLiquidatableDebt": "累计可清算债务（美元）",
       "stepPositions": "+{count} 个仓位",
