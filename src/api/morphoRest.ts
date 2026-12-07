@@ -171,6 +171,208 @@ export const fetchMarketCandidates = async (marketId: string, chainId?: number):
   return mapLimit(candidates, 4, (config) => mapMarket(config, chainMap));
 };
 
+export interface MarketVaultExposure {
+  address: string;
+  name: string;
+  symbol: string;
+  version: VaultVersion;
+  supplyAssets: number;
+  supplyAssetsUsd: number | null;
+  vaultTotalAssetsUsd: number | null;
+  percentageOfVault: number | null;
+}
+
+export interface MarketBorrowerPosition {
+  address: string;
+  borrowAssets: number;
+  borrowAssetsUsd: number | null;
+  collateralAssets: number;
+  collateralAssetsUsd: number | null;
+  ltv: number | null;
+  healthFactor: number | null;
+}
+
+export interface MarketBorrowerPositionsSnapshot {
+  positions: MarketBorrowerPosition[];
+  totalBorrowUsd: number | null;
+  pagesFetched: number;
+  truncated: boolean;
+}
+
+const marketVaultExposureCache = new Map<string, { expires: number; value: Promise<MarketVaultExposure[]> }>();
+
+const vaultAllocationsPath = (version: VaultVersion, selector: string) => `/v0/vaults-${version}/${selector}/allocations`;
+const vaultStatePathForExposure = (version: VaultVersion, selector: string) => version === 'v1'
+  ? `/v0/vaults-v1/${selector}/state`
+  : `/v1/vaults-v2/${selector}/state`;
+
+/** Load vault allocations lazily for one market. The shared proxy caches each REST response. */
+export const fetchMarketVaultExposures = (market: MarketInterface): Promise<MarketVaultExposure[]> => {
+  const cacheKey = `${market.chain.id}:${market.marketId.toLowerCase()}`;
+  const cached = marketVaultExposureCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.value;
+
+  const pending = (async () => {
+    const chainId = market.chain.id;
+    const targetMarketId = market.marketId.toLowerCase();
+    const [v1Rows, v2Rows] = await Promise.all([
+      pages<Json>('/v0/vaults-v1', { chain_ids: chainId }),
+      pages<Json>('/v0/vaults-v2', { chain_ids: chainId })
+    ]);
+    const vaults: { entry: Json; version: VaultVersion }[] = [
+      ...v1Rows.map((entry) => ({ entry, version: 'v1' as const })),
+      ...v2Rows.map((entry) => ({ entry, version: 'v2' as const }))
+    ];
+
+    const matchingVaults = (await mapLimit(vaults, 3, async ({ entry, version }) => {
+      const address = String(entry.vault_address ?? entry.address ?? '');
+      if (!address) return undefined;
+      const selector = `${chainId}:${address}`;
+      const payload = (await get<ApiEnvelope<Json>>(vaultAllocationsPath(version, selector))).data ?? {};
+      const allocations = Array.isArray(payload.allocations) ? payload.allocations as Json[] : [];
+      let rawExposure = 0n;
+      if (version === 'v1') {
+        for (const allocation of allocations) {
+          if (String(allocation.market_id ?? '').toLowerCase() === targetMarketId) {
+            rawExposure += BigInt(allocation.supply_assets ?? 0);
+          }
+        }
+      } else {
+        for (const adapter of allocations) {
+          if (!['morpho_market_v1', 'morpho_market_v1_v2'].includes(String(adapter.adapter_kind))) continue;
+          for (const cap of (adapter.caps ?? []) as Json[]) {
+            if (cap.cap_type === 'market_v1' && String(cap.market_id ?? '').toLowerCase() === targetMarketId) {
+              rawExposure += BigInt(cap.allocated_assets ?? 0);
+            }
+          }
+        }
+      }
+      return rawExposure > 0n ? { entry, version, rawExposure } : undefined;
+    })).filter((item): item is { entry: Json; version: VaultVersion; rawExposure: bigint } => !!item);
+
+    return (await mapLimit(matchingVaults, 3, async ({ entry, version, rawExposure }): Promise<MarketVaultExposure> => {
+      const address = String(entry.vault_address ?? entry.address ?? '');
+      const selector = `${chainId}:${address}`;
+      const [detailResult, stateResult] = await Promise.all([
+        get<ApiEnvelope<Json>>(vaultDetailsPath(version, selector)),
+        get<ApiEnvelope<Json>>(vaultStatePathForExposure(version, selector))
+      ]);
+      const detail = detailResult.data ?? {};
+      const asset = detail.asset ?? {};
+      const decimals = Number(asset.decimals ?? 18);
+      const priceResult = asset.address
+        ? await get<ApiEnvelope<Json>>(`/v0/tokens/${chainId}:${asset.address}/price`).catch(() => undefined)
+        : undefined;
+      const assetPrice = n(priceResult?.data?.price ?? priceResult?.data?.usd_price);
+      const vaultTotalAssets = tokenAmount(String(stateResult.data?.total_assets ?? '0'), decimals);
+      const vaultTotalAssetsUsd = assetPrice > 0 ? vaultTotalAssets * assetPrice : null;
+      const supplyAssets = tokenAmount(String(rawExposure), market.loanAsset.decimals);
+      const supplyAssetsUsd = market.price && Number(market.price) > 0 ? supplyAssets * Number(market.price) : null;
+      return {
+        address,
+        name: String(detail.name ?? entry.name ?? address),
+        symbol: String(detail.symbol ?? entry.symbol ?? ''),
+        version,
+        supplyAssets,
+        supplyAssetsUsd,
+        vaultTotalAssetsUsd,
+        percentageOfVault: supplyAssetsUsd != null && vaultTotalAssetsUsd ? supplyAssetsUsd / vaultTotalAssetsUsd : null
+      };
+    })).sort((a, b) => (b.supplyAssetsUsd ?? b.supplyAssets) - (a.supplyAssetsUsd ?? a.supplyAssets));
+  })();
+
+  marketVaultExposureCache.set(cacheKey, { expires: Date.now() + 24 * 60 * 60_000, value: pending });
+  void pending.catch(() => marketVaultExposureCache.delete(cacheKey));
+  return pending;
+};
+
+const marketPositionsCache = new Map<string, { expires: number; value: Promise<MarketBorrowerPositionsSnapshot> }>();
+
+/** Load private indexed borrower positions, with bounded pagination and a 30-minute client cache. */
+export const fetchMarketBorrowerPositions = (market: MarketInterface): Promise<MarketBorrowerPositionsSnapshot> => {
+  const cacheKey = `${market.chain.id}:${market.marketId.toLowerCase()}`;
+  const cached = marketPositionsCache.get(cacheKey);
+  if (cached && cached.expires > Date.now()) return cached.value;
+
+  const pending = (async () => {
+    const chainId = market.chain.id;
+    const selector = marketSelector(chainId, market.marketId);
+    const oracleAddress = market.oracle?.address;
+    const [stateResult, oracleResult, loanPriceResult, collateralPriceResult] = await Promise.all([
+      get<ApiEnvelope<Json>>(`/v0/blue/markets/${selector}/state`),
+      oracleAddress ? get<ApiEnvelope<Json>>(`/v0/oracles/${chainId}:${oracleAddress}/state`).catch(() => undefined) : Promise.resolve(undefined),
+      get<ApiEnvelope<Json>>(`/v0/tokens/${chainId}:${market.loanAsset.address}/price`).catch(() => undefined),
+      get<ApiEnvelope<Json>>(`/v0/tokens/${chainId}:${market.collateralAsset.address}/price`).catch(() => undefined)
+    ]);
+    const state = stateResult.data ?? {};
+    const loanPrice = n(loanPriceResult?.data?.price ?? loanPriceResult?.data?.usd_price) || Number(market.price) || 0;
+    const collateralPrice = n(collateralPriceResult?.data?.price ?? collateralPriceResult?.data?.usd_price);
+    const marketDebtAssets = tokenAmount(String(state.total_borrow_assets ?? '0'), market.loanAsset.decimals);
+    const totalBorrowUsd = loanPrice > 0 ? marketDebtAssets * loanPrice : null;
+    const lltvWad = BigInt(market.lltv || '0');
+    const totalBorrowAssets = BigInt(state.total_borrow_assets ?? '0');
+    const totalBorrowShares = BigInt(state.total_borrow_shares ?? '0');
+    const oraclePriceRaw = oracleResult?.data?.price == null ? undefined : BigInt(oracleResult.data.price);
+    const positions: MarketBorrowerPosition[] = [];
+    const maxRows = 50_000;
+    const pageSize = 1000;
+    let rowsRead = 0;
+    let coveredDebtUsd = 0;
+    let pagesFetched = 0;
+    let cursor: string | null | undefined;
+    const seenCursors = new Set<string>();
+
+    while (rowsRead < maxRows) {
+      const result = await get<ApiEnvelope<Json[]>>(`/v0/blue/markets/${selector}/positions/health`, {
+        limit: Math.min(pageSize, maxRows - rowsRead),
+        cursor: cursor ?? undefined
+      });
+      const rows = Array.isArray(result.data) ? result.data : [];
+      pagesFetched += 1;
+      rowsRead += rows.length;
+      for (const row of rows) {
+        const borrowShares = BigInt(row.borrow_shares ?? 0);
+        if (borrowShares <= 0n) continue;
+        const borrowRaw = totalBorrowShares > 0n
+          ? (borrowShares * (totalBorrowAssets + 1n)) / (totalBorrowShares + 1_000_000n)
+          : borrowShares;
+        const collateralRaw = BigInt(row.collateral_assets ?? 0);
+        const borrowAssets = tokenAmount(String(borrowRaw), market.loanAsset.decimals);
+        const collateralAssets = tokenAmount(String(collateralRaw), market.collateralAsset.decimals);
+        const borrowAssetsUsd = loanPrice > 0 ? borrowAssets * loanPrice : null;
+        const collateralAssetsUsd = collateralPrice > 0 ? collateralAssets * collateralPrice : null;
+        const ltvWad = row.ltv_wad == null ? undefined : BigInt(row.ltv_wad);
+        const ltv = ltvWad == null ? undefined : Number(ltvWad) / 1e18;
+        const oracleLtv = oraclePriceRaw != null && borrowRaw > 0n
+          ? Number(borrowRaw) / Number((collateralRaw * oraclePriceRaw) / (10n ** 36n))
+          : undefined;
+        const effectiveLtv = Number.isFinite(ltv) ? ltv : oracleLtv;
+        positions.push({
+          address: String(row.user_address ?? '').toLowerCase(),
+          borrowAssets,
+          borrowAssetsUsd,
+          collateralAssets,
+          collateralAssetsUsd,
+          ltv: effectiveLtv != null && Number.isFinite(effectiveLtv) ? effectiveLtv : null,
+          healthFactor: effectiveLtv != null && effectiveLtv > 0 ? Number(lltvWad) / 1e18 / effectiveLtv : null
+        });
+        coveredDebtUsd += borrowAssetsUsd ?? 0;
+      }
+      cursor = result.cursor;
+      if (!cursor || rows.length === 0 || (totalBorrowUsd != null && coveredDebtUsd >= totalBorrowUsd * 0.99)) break;
+      if (seenCursors.has(cursor)) break;
+      seenCursors.add(cursor);
+    }
+
+    positions.sort((a, b) => (b.borrowAssetsUsd ?? b.borrowAssets) - (a.borrowAssetsUsd ?? a.borrowAssets));
+    return { positions, totalBorrowUsd, pagesFetched, truncated: !!cursor };
+  })();
+
+  marketPositionsCache.set(cacheKey, { expires: Date.now() + 30 * 60_000, value: pending });
+  void pending.catch(() => marketPositionsCache.delete(cacheKey));
+  return pending;
+};
+
 const vaultListPath = (version: VaultVersion) => version === 'v1' ? '/v0/vaults-v1' : '/v0/vaults-v2';
 const vaultDetailsPath = (version: VaultVersion, selector: string) => `${vaultListPath(version)}/${selector}`;
 const vaultStatePath = (version: VaultVersion, selector: string) => version === 'v1' ? `/v0/vaults-v1/${selector}/state` : `/v1/vaults-v2/${selector}/state`;
@@ -319,3 +521,10 @@ export const fetchUserPositions = async (chainId: number, address: Address): Pro
 };
 
 export const getMorphoRest = get;
+
+export const fetchPrivateApiStatus = async (): Promise<{ privateApiKeyConfigured: boolean }> => {
+  const response = await fetch(`${ApiUrls.morphoApi}/status`, { headers: { accept: 'application/json' } });
+  if (!response.ok) throw new Error(`Morpho proxy status request failed (${response.status})`);
+  const payload = await response.json() as { privateApiKeyConfigured?: unknown };
+  return { privateApiKeyConfigured: payload.privateApiKeyConfigured === true };
+};

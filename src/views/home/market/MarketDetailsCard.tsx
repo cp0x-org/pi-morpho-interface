@@ -12,6 +12,7 @@ import { useCopyToClipboard } from 'hooks/useCopyToClipboard';
 import { useExplorerUrl } from 'hooks/midnight/useExplorerUrl';
 import { MarketInterface } from 'types/market';
 import { formatLLTV, shortenAddress } from 'utils/formatters';
+import MarketAdvancedInfo from './MarketAdvancedInfo';
 
 interface MarketDetailsCardProps {
   market: MarketInterface;
@@ -145,6 +146,7 @@ export default function MarketDetailsCard({ market, chainId, oraclePrice }: Mark
           </Box>
         ))}
       </Box>
+      <MarketAdvancedInfo market={market} />
     </Paper>
   );
 }

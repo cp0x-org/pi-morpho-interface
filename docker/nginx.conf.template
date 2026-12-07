@@ -4,6 +4,11 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    location = /morpho-api/status {
+        default_type application/json;
+        return 200 '{"privateApiKeyConfigured":${MORPHO_PRIVATE_API_CONFIGURED}}';
+    }
+
     location /morpho-api/ {
         proxy_pass https://${MORPHO_API_HOST}/;
         proxy_http_version 1.1;
