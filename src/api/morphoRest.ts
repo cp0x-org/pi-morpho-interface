@@ -195,6 +195,7 @@ export interface MarketBorrowerPosition {
 export interface MarketBorrowerPositionsSnapshot {
   positions: MarketBorrowerPosition[];
   totalBorrowUsd: number | null;
+  oraclePrice: number | null;
   pagesFetched: number;
   truncated: boolean;
 }
@@ -313,6 +314,8 @@ export const fetchMarketBorrowerPositions = (market: MarketInterface): Promise<M
     const totalBorrowAssets = BigInt(state.total_borrow_assets ?? '0');
     const totalBorrowShares = BigInt(state.total_borrow_shares ?? '0');
     const oraclePriceRaw = oracleResult?.data?.price == null ? undefined : BigInt(oracleResult.data.price);
+    const oraclePriceScale = 36 + market.loanAsset.decimals - market.collateralAsset.decimals;
+    const oraclePrice = oraclePriceRaw == null ? null : Number(oraclePriceRaw) / (10 ** oraclePriceScale);
     const positions: MarketBorrowerPosition[] = [];
     const maxRows = 50_000;
     const pageSize = 1000;
@@ -365,7 +368,7 @@ export const fetchMarketBorrowerPositions = (market: MarketInterface): Promise<M
     }
 
     positions.sort((a, b) => (b.borrowAssetsUsd ?? b.borrowAssets) - (a.borrowAssetsUsd ?? a.borrowAssets));
-    return { positions, totalBorrowUsd, pagesFetched, truncated: !!cursor };
+    return { positions, totalBorrowUsd, oraclePrice: oraclePrice != null && Number.isFinite(oraclePrice) ? oraclePrice : null, pagesFetched, truncated: !!cursor };
   })();
 
   marketPositionsCache.set(cacheKey, { expires: Date.now() + 30 * 60_000, value: pending });
