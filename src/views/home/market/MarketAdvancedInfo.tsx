@@ -1,4 +1,4 @@
-import { useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, Box, Button, CircularProgress, Collapse, Link, Paper, Tab, Tabs, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -6,12 +6,14 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { fetchMarketBorrowerPositions, fetchMarketVaultExposures, fetchPrivateApiStatus } from '@/api/morphoRest';
+import { fetchUthOracle, fetchUthOracleApiStatus } from '@/api/uthOracle';
 import type { MarketInterface } from 'types/market';
 import type { MarketBorrowerPosition, MarketBorrowerPositionsSnapshot, MarketVaultExposure } from '@/api/morphoRest';
 import { useExplorerUrl } from 'hooks/midnight/useExplorerUrl';
 import { routes } from 'utils/routes';
 import { tooltipPosition } from 'utils/tooltipPosition';
 import TabPanel from 'views/home/components/TabPanel';
+import OracleStructurePanel from './OracleStructurePanel';
 
 interface MarketAdvancedInfoProps {
   market: MarketInterface;
@@ -28,7 +30,18 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
     retry: 1
   });
   const privateApiAvailable = privateApiStatus.data?.privateApiKeyConfigured === true;
-  const disabled = privateApiStatus.isPending || !privateApiAvailable;
+  const uthApiStatus = useQuery({
+    queryKey: ['uth-oracle', 'api-status'],
+    queryFn: ({ signal }) => fetchUthOracleApiStatus(signal),
+    staleTime: 5 * 60_000,
+    retry: 1
+  });
+  const uthApiAvailable = uthApiStatus.data?.apiKeyConfigured === true;
+  const disabled = !privateApiAvailable && !uthApiAvailable;
+  useEffect(() => {
+    if (!privateApiAvailable && uthApiAvailable && tab < 3) setTab(3);
+    else if (privateApiAvailable && tab === 3 && !uthApiAvailable) setTab(0);
+  }, [privateApiAvailable, uthApiAvailable, tab]);
   const advancedHint = intl.formatMessage({ id: 'market.advanced.privateApiHint' });
   const vaultExposures = useQuery({
     queryKey: ['morpho', 'market-vault-exposures', market.chain.id, market.marketId.toLowerCase()],
@@ -45,6 +58,15 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
     retry: 1
+  });
+  const oracleAddress = market.oracle?.address;
+  const oracleStructure = useQuery({
+    queryKey: ['uth-oracle', market.chain.id, oracleAddress?.toLowerCase()],
+    queryFn: ({ signal }) => fetchUthOracle(market.chain.id, oracleAddress!, signal),
+    enabled: expanded && uthApiAvailable && tab === 3 && Boolean(oracleAddress),
+    staleTime: 15 * 60_000,
+    gcTime: 60 * 60_000,
+    retry: 0
   });
 
   return (
@@ -73,9 +95,10 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
             aria-label={intl.formatMessage({ id: 'market.advanced.tabsLabel' })}
             sx={{ mb: 2 }}
           >
-            <Tab label={intl.formatMessage({ id: 'market.advanced.vaultExposure' })} id="market-advanced-tab-0" aria-controls="market-advanced-tabpanel-0" />
-            <Tab label={intl.formatMessage({ id: 'market.advanced.borrowerPositions' })} id="market-advanced-tab-1" aria-controls="market-advanced-tabpanel-1" />
-            <Tab label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} id="market-advanced-tab-2" aria-controls="market-advanced-tabpanel-2" />
+            <Tab disabled={!privateApiAvailable} title={!privateApiAvailable ? advancedHint : undefined} label={intl.formatMessage({ id: 'market.advanced.vaultExposure' })} id="market-advanced-tab-0" aria-controls="market-advanced-tabpanel-0" />
+            <Tab disabled={!privateApiAvailable} title={!privateApiAvailable ? advancedHint : undefined} label={intl.formatMessage({ id: 'market.advanced.borrowerPositions' })} id="market-advanced-tab-1" aria-controls="market-advanced-tabpanel-1" />
+            <Tab disabled={!privateApiAvailable} title={!privateApiAvailable ? advancedHint : undefined} label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} id="market-advanced-tab-2" aria-controls="market-advanced-tabpanel-2" />
+            <Tab disabled={!uthApiAvailable || !oracleAddress} title={!uthApiAvailable ? intl.formatMessage({ id: 'market.advanced.uthApiHint' }) : undefined} label={intl.formatMessage({ id: 'market.advanced.oracleStructure' })} id="market-advanced-tab-3" aria-controls="market-advanced-tabpanel-3" />
           </Tabs>
           <TabPanel value={tab} index={0} idPrefix="market-advanced">
             {vaultExposures.isPending ? (
@@ -93,6 +116,9 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
           </TabPanel>
           <TabPanel value={tab} index={2} idPrefix="market-advanced">
             <LiquidationRiskPanel market={market} snapshot={borrowerPositions.data} loading={borrowerPositions.isPending} error={borrowerPositions.isError} />
+          </TabPanel>
+          <TabPanel value={tab} index={3} idPrefix="market-advanced">
+            <OracleStructurePanel query={oracleStructure} market={market} />
           </TabPanel>
         </Paper>
       </Collapse>

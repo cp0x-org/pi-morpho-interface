@@ -50,13 +50,15 @@ The interface listens on [http://localhost:4173].
 
 Morpho market and vault reads use the REST API through the container proxy. The proxy uses Morpho's public API by default. To enable the higher-limit private API, create `.env` in this project directory from `.env.example`, then set `MORPHO_REST_PRIVATE_API_KEY` there. Compose sends the key only to the proxy container, and requests include it as `x-api-key`.
 
+The Oracle Structure market tab uses the authenticated UTH API proxy. Set `UTH_ORACLE_API_KEY` or the UTH project’s `ORACLE_FRONTEND_API_KEY` in the same `.env` file to enable it. The key stays in the proxy container and is sent as a Bearer token; the browser receives only whether the key is configured. Oracle analysis is requested only after opening Advanced and selecting Oracle Structure. The sibling `oracle-research/.env` already uses `ORACLE_FRONTEND_API_KEY`, so it works with `--env-file ../oracle-research/.env`.
+
 ```sh
 cp .env.example .env
 ```
 
 Keep the key in `pi-morpho-interface/.env`; `.env` is ignored by Git.
 
-If you already keep the key in the sibling `oracle-research/.env`, start this app with `docker compose --env-file ../oracle-research/.env up -d --build`. Compose passes only the Morpho key into this service.
+If you already keep the keys in the sibling `oracle-research/.env`, start this app with `docker compose --env-file ../oracle-research/.env up -d --build`. Compose passes the Morpho key and the UTH frontend key into their respective server-side proxies.
 
 Blue market rates use Morpho's realized 6-hour averages in the directory and 24-hour averages on market details. Vault APY uses the 6-hour realized average; REST APY values exclude rewards. The REST vault directory only exposes listed vaults (plus V1 vaults referenced by V2 adapters), so the previous “show unlisted” switch is no longer available. Wallet Blue positions are valued from REST shares and market state; RPC reads used for onchain interactions remain unchanged.
 

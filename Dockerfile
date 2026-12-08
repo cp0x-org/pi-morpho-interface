@@ -12,6 +12,7 @@ RUN pnpm install
 COPY . .
 
 RUN pnpm run build
+RUN pnpm test
 
 FROM nginx:1.27-alpine
 
