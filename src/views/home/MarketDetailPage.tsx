@@ -308,23 +308,24 @@ function MarketDetail({ account, connected, isOther, ownHref, requestedAccount }
         </Grid>
       </Paper>
 
-      {/* Market data and your position on the left, the forms you act with on the right. Stacked on a phone the
-          forms come first: that is what the page is for, and the data is one scroll away. */}
+      {/* Market details span the page; position and actions share the row beneath them. On phones, show the
+          actions before the position. */}
       <Grid container spacing={3} alignItems="flex-start">
-        <Grid size={{ xs: 12, md: 7 }} sx={{ order: { xs: 2, md: 1 } }}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <MarketDetailsCard market={marketData} chainId={chainId} oraclePrice={oraclePrice as bigint | undefined} />
-            <MarketPositionCard
-              market={marketData}
-              position={accrualPosition}
-              futurePosition={futurePosition}
-              isChanged={isChanged}
-              viewedAccount={isOther ? account : undefined}
-            />
-          </Box>
+        <Grid size={{ xs: 12 }}>
+          <MarketDetailsCard market={marketData} chainId={chainId} oraclePrice={oraclePrice as bigint | undefined} />
         </Grid>
 
-        <Grid size={{ xs: 12, md: 5 }} sx={{ order: { xs: 1, md: 2 } }}>
+        <Grid size={{ xs: 12, md: 7 }} sx={{ order: { xs: 3, md: 1 } }}>
+          <MarketPositionCard
+            market={marketData}
+            position={accrualPosition}
+            futurePosition={futurePosition}
+            isChanged={isChanged}
+            viewedAccount={isOther ? account : undefined}
+          />
+        </Grid>
+
+        <Grid size={{ xs: 12, md: 5 }} sx={{ order: { xs: 2, md: 2 } }}>
           <MarketActionPanel
             key={positionKey}
             account={account}
