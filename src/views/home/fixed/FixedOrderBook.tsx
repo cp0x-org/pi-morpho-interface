@@ -148,9 +148,9 @@ export default function FixedOrderBook({ ctx, isLoading }: { ctx: FixedMarketCon
   );
 
   return (
-    <Paper>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, marginBottom: 1 }}>
-        <Typography variant="h4" component="h2">
+    <Paper sx={{ overflow: 'hidden', pb: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2, py: 1 }}>
+        <Typography variant="overline" component="h2" color="text.secondary">
           <FormattedMessage id="fixed.book.title" />
         </Typography>
         {isLoading && <CircularProgress size={16} aria-label={intl.formatMessage({ id: 'fixed.book.loading' })} />}

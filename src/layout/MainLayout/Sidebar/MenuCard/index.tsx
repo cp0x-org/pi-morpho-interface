@@ -16,7 +16,6 @@ import Box from '@mui/material/Box';
 import { linearProgressClasses } from '@mui/material/LinearProgress';
 
 // project imports
-import { ThemeMode } from 'config';
 
 // assets
 import TableChartOutlinedIcon from '@mui/icons-material/TableChartOutlined';
@@ -28,14 +27,12 @@ interface LinearProgressWithLabelProps {
 // ==============================|| PROGRESS BAR WITH LABEL ||============================== //
 
 function LinearProgressWithLabel({ value, ...others }: LinearProgressWithLabelProps) {
-  const theme = useTheme();
-
   return (
     <Grid container direction="column" spacing={1} sx={{ mt: 1.5 }}>
       <Grid>
         <Grid container sx={{ justifyContent: 'space-between' }}>
           <Grid>
-            <Typography variant="h6" sx={{ color: theme.palette.mode === ThemeMode.DARK ? 'dark.light' : 'primary.800' }}>
+            <Typography variant="overline" color="text.secondary">
               Progress
             </Typography>
           </Grid>
@@ -52,13 +49,13 @@ function LinearProgressWithLabel({ value, ...others }: LinearProgressWithLabelPr
           {...others}
           sx={{
             height: 10,
-            borderRadius: 30,
+            borderRadius: 'var(--r-pill)',
             [`&.${linearProgressClasses.colorPrimary}`]: {
-              bgcolor: 'background.paper'
+              bgcolor: 'var(--ring-track)'
             },
             [`& .${linearProgressClasses.bar}`]: {
-              borderRadius: 5,
-              bgcolor: 'primary.dark'
+              borderRadius: 'var(--r-pill)',
+              bgcolor: 'var(--muted)'
             }
           }}
         />
@@ -75,7 +72,7 @@ function MenuCard() {
   return (
     <Card
       sx={{
-        bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'primary.light',
+        bgcolor: 'var(--surface1)',
         mb: 2.75,
         overflow: 'hidden',
         position: 'relative',
@@ -84,8 +81,8 @@ function MenuCard() {
           position: 'absolute',
           width: 157,
           height: 157,
-          bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.dark' : 'primary.200',
-          borderRadius: '50%',
+          bgcolor: 'var(--surface3)',
+          borderRadius: 'var(--r-pill)',
           top: -105,
           right: -96
         }
@@ -100,10 +97,8 @@ function MenuCard() {
                 sx={{
                   ...theme.typography.commonAvatar,
                   ...theme.typography.largeAvatar,
-                  color: 'primary.main',
-                  border: theme.palette.mode === ThemeMode.DARK ? '1px solid' : 'none',
-                  borderColor: 'primary.main',
-                  bgcolor: 'background.paper'
+                  color: 'text.secondary',
+                  bgcolor: 'var(--surface3)'
                 }}
               >
                 <TableChartOutlinedIcon fontSize="inherit" />
@@ -112,7 +107,7 @@ function MenuCard() {
             <ListItemText
               sx={{ mt: 0 }}
               primary={
-                <Typography variant="subtitle1" sx={{ color: theme.palette.mode === ThemeMode.DARK ? 'dark.light' : 'primary.800' }}>
+                <Typography variant="subtitle1" color="text.primary">
                   Get Extra Space
                 </Typography>
               }

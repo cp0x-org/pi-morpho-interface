@@ -188,52 +188,44 @@ export default function WithdrawTab({
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          gap: 1,
-          padding: '20px',
+          gap: 1.5,
+          p: { xs: 2, sm: 2.5 },
           bgcolor: theme.palette.background.default,
-          borderBottomLeftRadius: '12px',
-          borderBottomRightRadius: '12px'
+          borderRadius: 'var(--r-card)'
         }}
       >
         <Box
           sx={{
             display: 'flex',
             justifyContent: 'space-between',
-            width: '100%',
-            height: '80px',
             alignItems: 'center',
-            marginBottom: '20px',
-            marginTop: '15px'
+            gap: 1.5
           }}
         >
           <Box
             sx={{
               display: 'flex',
               flexDirection: 'column',
-              justifyContent: 'space-between',
-              height: '100%',
-              width: '100%'
+              gap: 0.5
             }}
           >
-            <Typography variant="body2" color="text.main" fontWeight="bold">
+            <Typography variant="body2" color="text.main" fontWeight="bold" sx={{ typography: 'overline', color: 'text.secondary' }}>
               <FormattedMessage id="withdrawLoan.title" />
             </Typography>
-            <Typography variant="body2">
+            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               <FormattedMessage id="withdrawLoan.amountLabel" />
             </Typography>
           </Box>
           <Box
             sx={{
-              paddingRight: '20px',
               display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'center',
-              alignItems: 'center'
+              alignItems: 'center',
+              gap: 1
             }}
           >
             {market.loanAsset?.symbol && (
               <TokenIcon
-                sx={{ width: '45px', height: '45px', display: 'flex', alignItems: 'center', zIndex: 1, marginBottom: '15px' }}
+                sx={{ flexShrink: 0 }}
                 avatarProps={{ sx: { width: 45, height: 45 }, alt: '' }}
                 symbol={market.loanAsset?.symbol}
               />
@@ -267,13 +259,7 @@ export default function WithdrawTab({
             'aria-invalid': exceedsWithdrawable || undefined
           }}
         />
-        <Box
-          sx={{
-            display: 'flex',
-            gap: 1,
-            mb: 2
-          }}
-        >
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="outlined"
             size="small"
@@ -281,11 +267,6 @@ export default function WithdrawTab({
             disabled={isTransactionInProgress}
             aria-pressed={activePercentage === 25}
             aria-label={intl.formatMessage({ id: 'withdrawLoan.percentAria' }, { percent: 25, symbol: loanSymbol })}
-            sx={{
-              flex: 1,
-              bgcolor: activePercentage === 25 ? theme.palette.secondary.main : 'transparent',
-              color: activePercentage === 25 ? theme.palette.background.paper : 'inherit'
-            }}
           >
             25%
           </Button>
@@ -296,11 +277,6 @@ export default function WithdrawTab({
             disabled={isTransactionInProgress}
             aria-pressed={activePercentage === 50}
             aria-label={intl.formatMessage({ id: 'withdrawLoan.percentAria' }, { percent: 50, symbol: loanSymbol })}
-            sx={{
-              flex: 1,
-              bgcolor: activePercentage === 50 ? theme.palette.secondary.main : 'transparent',
-              color: activePercentage === 50 ? theme.palette.background.paper : 'inherit'
-            }}
           >
             50%
           </Button>
@@ -311,11 +287,6 @@ export default function WithdrawTab({
             disabled={isTransactionInProgress}
             aria-pressed={activePercentage === 75}
             aria-label={intl.formatMessage({ id: 'withdrawLoan.percentAria' }, { percent: 75, symbol: loanSymbol })}
-            sx={{
-              flex: 1,
-              bgcolor: activePercentage === 75 ? theme.palette.secondary.main : 'transparent',
-              color: activePercentage === 75 ? theme.palette.background.paper : 'inherit'
-            }}
           >
             75%
           </Button>
@@ -326,11 +297,6 @@ export default function WithdrawTab({
             disabled={isTransactionInProgress}
             aria-pressed={activePercentage === 100}
             aria-label={intl.formatMessage({ id: 'withdrawLoan.maxAria' }, { symbol: loanSymbol })}
-            sx={{
-              flex: 1,
-              bgcolor: activePercentage === 100 ? theme.palette.secondary.main : 'transparent',
-              color: activePercentage === 100 ? theme.palette.background.paper : 'inherit'
-            }}
           >
             <FormattedMessage id="common.max" />
           </Button>
@@ -339,13 +305,9 @@ export default function WithdrawTab({
       <Box
         sx={{
           width: '100%',
-          padding: '25px 20px',
-          border: '1px solid',
-          borderTop: 'none',
-          borderBottomLeftRadius: '12px',
-          borderBottomRightRadius: '12px',
-          borderColor: theme.palette.grey[800],
-          mt: '-25px'
+          p: { xs: 2, sm: 2.5 },
+          bgcolor: 'var(--surface3)',
+          borderRadius: 'var(--r-card)'
         }}
       >
         <Box
@@ -354,14 +316,13 @@ export default function WithdrawTab({
             display: 'flex',
             justifyContent: 'space-between',
             width: '100%',
-            backgroundColor: theme.palette.background.paper,
             margin: '10px 0'
           }}
         >
-          <Typography variant="h4" fontWeight="normal">
+          <Typography variant="h4" fontWeight="normal" sx={{ typography: 'body2', color: 'text.secondary' }}>
             <FormattedMessage id="common.withdrawable" />
           </Typography>
-          <Typography variant="h4" fontWeight="normal">
+          <Typography variant="h4" fontWeight="normal" sx={{ typography: 'body1', fontWeight: 500, textAlign: 'end' }}>
             {Number(formattedWithdrawable).toFixed(6)} {market.loanAsset?.symbol || intl.formatMessage({ id: 'common.na' })}
           </Typography>
         </Box>
@@ -373,14 +334,7 @@ export default function WithdrawTab({
           color="primary"
           onClick={handleWithdraw}
           disabled={isButtonDisabled}
-          sx={{
-            height: '58px',
-            width: '100%',
-            marginTop: '20px',
-            fontFamily: 'Roboto, Arial, sans-serif',
-            fontSize: '18px',
-            fontWeight: 700
-          }}
+          sx={{ width: '100%', mt: 2 }}
         >
           {getButtonText()}
         </Button>

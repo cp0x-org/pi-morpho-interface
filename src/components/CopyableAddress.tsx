@@ -58,7 +58,7 @@ export const CopyableAddress = ({ address, symbol, onClick }: CopyableAddressPro
             padding: 0,
             color: 'inherit',
             cursor: 'pointer',
-            opacity: 0.3,
+            opacity: 0.65,
             transition: 'opacity 0.2s',
             '&:hover': {
               opacity: 1,
@@ -68,7 +68,7 @@ export const CopyableAddress = ({ address, symbol, onClick }: CopyableAddressPro
             // it only paints on keyboard focus, which was previously impossible here
             '&.Mui-focusVisible': {
               opacity: 1,
-              outline: '2px solid currentColor',
+              outline: '2px solid var(--accent)',
               outlineOffset: '1px'
             }
           }}

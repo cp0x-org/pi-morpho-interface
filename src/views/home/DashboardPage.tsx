@@ -218,7 +218,7 @@ export default function DashboardPage() {
 
       {fixedPositions.length > 0 && (
         <Box sx={{ marginBottom: 5 }}>
-          <Typography variant="h2" component="h2" sx={{ marginBottom: 2 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
             <FormattedMessage id="fixed.positions.title" />
           </Typography>
           <FixedPositionsTable positions={fixedPositions} getToken={getToken} nowSec={nowSec} readOnly={isOther} />
@@ -227,7 +227,7 @@ export default function DashboardPage() {
 
       {openOrders.length > 0 && (
         <Box sx={{ marginBottom: 5 }}>
-          <Typography variant="h2" component="h2" sx={{ marginBottom: 2 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
             <FormattedMessage id="fixed.orders.title" />
           </Typography>
           <FixedOrdersTable
@@ -277,7 +277,7 @@ export default function DashboardPage() {
 
             {vaultPositions.length > 0 && (
               <Box sx={{ marginBottom: 3 }}>
-                <Typography variant="h4" component="h3" gutterBottom sx={{ marginBottom: 1, color: 'text.secondary' }}>
+                <Typography variant="overline" component="h3" color="text.secondary" sx={{ mb: 1 }}>
                   <FormattedMessage id="dashboard.vaults" />
                 </Typography>
                 <TableContainer component={Paper} sx={{ marginBottom: 2 }}>
@@ -383,7 +383,7 @@ function VariablePositionsTable({
 
   return (
     <Box>
-      <Typography variant="h4" component={isOther ? 'h2' : 'h3'} gutterBottom sx={{ mb: 1, color: 'text.secondary' }}>
+      <Typography variant="overline" component={isOther ? 'h2' : 'h3'} color="text.secondary" sx={{ mb: 1 }}>
         <FormattedMessage id="dashboard.markets" />
       </Typography>
       <TableContainer component={Paper}>

@@ -42,7 +42,7 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
   const ref = useRef<HTMLSpanElement>(null);
 
   const { pathname } = useLocation();
-  const { mode, menuOrientation, borderRadius, themeDirection } = useConfig();
+  const { mode, menuOrientation, themeDirection } = useConfig();
 
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
@@ -95,7 +95,7 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
           disableRipple={!drawerOpen}
           sx={{
             zIndex: 1201,
-            borderRadius: `${borderRadius}px`,
+            borderRadius: 'var(--r-control)',
             mb: 0.5,
             ...(drawerOpen && level !== 1 && { ml: `${level * 18}px` }),
             ...(!drawerOpen && { pl: 1.25 }),
@@ -130,14 +130,14 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
           selected={isSelected}
           onClick={() => itemHandler()}
         >
-          <ButtonBase aria-label="theme-icon" sx={{ borderRadius: `${borderRadius}px` }} disableRipple={drawerOpen}>
+          <ButtonBase aria-label="theme-icon" sx={{ borderRadius: 'var(--r-control)' }} disableRipple={drawerOpen}>
             <ListItemIcon
               sx={{
                 minWidth: level === 1 ? 36 : 18,
                 color: isSelected ? iconSelectedColor : 'text.primary',
                 ...(!drawerOpen &&
                   level === 1 && {
-                    borderRadius: `${borderRadius}px`,
+                    borderRadius: 'var(--r-control)',
                     width: 46,
                     height: 46,
                     alignItems: 'center',
@@ -205,7 +205,7 @@ export default function NavItem({ item, level, isParents = false, setSelectedID 
           target={itemTarget}
           disabled={item.disabled}
           sx={{
-            borderRadius: isParents ? `${borderRadius}px` : 0,
+            borderRadius: isParents ? 'var(--r-control)' : 0,
             mb: isParents ? 0 : 0.5,
             alignItems: 'flex-start',
             backgroundColor: level > 1 ? 'transparent !important' : 'inherit',

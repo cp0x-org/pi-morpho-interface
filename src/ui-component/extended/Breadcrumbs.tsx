@@ -95,12 +95,12 @@ export default function Breadcrumbs({
     marginTop: -2,
     width: '1rem',
     height: '1rem',
-    color: theme.palette.secondary.main
+    color: theme.palette.text.secondary
   };
 
   const linkSX = {
     display: 'flex',
-    color: 'grey.900',
+    color: 'text.secondary',
     textDecoration: 'none',
     alignContent: 'center',
     alignItems: 'center'
@@ -170,7 +170,7 @@ export default function Breadcrumbs({
           maxWidth: { xs: 102, sm: 'unset' },
           display: 'inline-block'
         }}
-        color={window.location.pathname === main.url ? 'text.primary' : 'text.secondary'}
+        color="text.secondary"
       >
         {icons && <CollapseIcon style={{ ...iconSX, ...(themeDirection === ThemeDirection.RTL && { marginLeft: 6, marginRight: 0 }) }} />}
         <FormattedMessage id={main.title} />
@@ -274,7 +274,7 @@ export default function Breadcrumbs({
                 {...(link.to && { component: Link, to: link.to })}
                 variant="h6"
                 sx={linkSX}
-                color={!link.to ? 'text.primary' : 'text.secondary'}
+                color="text.secondary"
               >
                 {link.icon && <CollapseIcon style={iconSX} />}
                 <FormattedMessage id={link.title} />

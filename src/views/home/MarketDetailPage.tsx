@@ -1,7 +1,7 @@
 import { Link as RouterLink, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
-import { Alert, Typography, CircularProgress, Paper, Tooltip, IconButton, Stack, useTheme, Chip, Link } from '@mui/material';
+import { Alert, Typography, CircularProgress, Paper, Tooltip, IconButton, Stack, Chip, Link } from '@mui/material';
 import Grid from '@mui/material/Grid';
 
 import { formatLLTV, formatShortUSDS, shortenAddress } from '@/utils/formatters';
@@ -17,6 +17,7 @@ import { useWalletChainSync } from 'hooks/useWalletChainSync';
 import { useRefreshOnNewBlock } from 'hooks/useRefreshOnNewBlock';
 import useViewedAccount from 'hooks/useViewedAccount';
 import { getChainName } from 'utils/chains';
+import { fitValueFontSize } from 'utils/fitValue';
 import { ChainIcon } from 'components/ChainIcon';
 import { TokenIcon } from 'components/TokenIcon';
 import { ViewedPositionBanner } from 'components/ViewedAccount';
@@ -48,7 +49,6 @@ function withMarketChain(searchParams: URLSearchParams, chainId: number, hash: s
 
 function MarketDetail({ account, connected, isOther, ownHref, requestedAccount }: ReturnType<typeof useViewedAccount>) {
   const queryClient = useQueryClient();
-  const theme = useTheme();
   const intl = useIntl();
 
   const { marketId } = useParams<{ marketId: string }>();
@@ -195,7 +195,7 @@ function MarketDetail({ account, connected, isOther, ownHref, requestedAccount }
   const renderCopyButton = (ariaLabel: string, text: string) => (
     <Tooltip title={copyTitle} placement="top">
       <IconButton aria-label={ariaLabel} onClick={() => copyToClipboard(text)} sx={{ padding: '3px' }}>
-        <ContentCopyIcon sx={{ fontSize: '16px', color: theme.palette.grey[500] }} />
+        <ContentCopyIcon sx={{ fontSize: '16px', color: 'text.secondary' }} />
       </IconButton>
     </Tooltip>
   );
@@ -252,7 +252,7 @@ function MarketDetail({ account, connected, isOther, ownHref, requestedAccount }
                     variant="h3"
                     component="span"
                     aria-hidden="true"
-                    sx={{ display: 'inline', mx: 1, color: theme.palette.grey[500] }}
+                    sx={{ display: 'inline', mx: 1, color: 'text.secondary' }}
                   >
                     /
                   </Typography>
@@ -292,12 +292,12 @@ function MarketDetail({ account, connected, isOther, ownHref, requestedAccount }
           <Grid size={{ xs: 12, md: 7 }}>
             <Grid container spacing={2}>
               {stats.map((stat) => (
-                <Grid key={stat.labelId} size={{ xs: 6, sm: 4 }}>
+                <Grid key={stat.labelId} size={{ xs: 6, sm: 4 }} sx={{ containerType: 'inline-size' }}>
                   <Stack spacing={0.5}>
-                    <Typography variant="h4" component="p">
+                    <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(stat.value), whiteSpace: 'nowrap' }}>
                       {stat.value}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: theme.palette.grey[500] }}>
+                    <Typography variant="overline" color="text.secondary" component="p">
                       <FormattedMessage id={stat.labelId} />
                     </Typography>
                   </Stack>

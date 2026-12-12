@@ -30,10 +30,10 @@ export default function FormControl({
   textSecondary
 }: FormControlProps) {
   const IconPrimary = iconPrimary!;
-  const primaryIcon = iconPrimary ? <IconPrimary fontSize="small" sx={{ color: 'grey.700' }} /> : null;
+  const primaryIcon = iconPrimary ? <IconPrimary fontSize="small" sx={{ color: 'text.secondary' }} /> : null;
 
   const IconSecondary = iconSecondary!;
-  const secondaryIcon = iconSecondary ? <IconSecondary fontSize="small" sx={{ color: 'grey.700' }} /> : null;
+  const secondaryIcon = iconSecondary ? <IconSecondary fontSize="small" sx={{ color: 'text.secondary' }} /> : null;
 
   const errorState = formState === 'error';
 

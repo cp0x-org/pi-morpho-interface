@@ -1,7 +1,7 @@
 // project imports
 import { MenuOrientation, ThemeDirection, ThemeMode } from 'config';
 
-export type FontFamily = `'Inter', sans-serif` | `'Poppins', sans-serif` | `'Roboto', sans-serif`;
+export type FontFamily = 'var(--font)' | `'Inter', sans-serif` | `'Poppins', sans-serif` | `'Roboto', sans-serif`;
 export type PresetColor = 'default' | 'theme1' | 'theme2' | 'theme3' | 'theme4' | 'theme5' | 'theme6' | 'cp0x';
 export type I18n = 'en' | 'zh'; // 'en' - English, 'zh' - Chinese
 

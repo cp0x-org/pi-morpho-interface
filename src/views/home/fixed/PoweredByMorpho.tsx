@@ -22,9 +22,10 @@ export default function PoweredByMorpho({ sx }: { sx?: BoxProps['sx'] }) {
         sx={{
           display: 'inline-flex',
           padding: '8px 16px',
-          borderRadius: '12px',
-          // Morpho brand neutral 900: keeps the dark badge legible in both themes
-          backgroundColor: '#15181A'
+          borderRadius: 'var(--r-control)',
+          // Morpho's neutral 900 keeps the dark badge legible in both themes.
+          backgroundColor: '#15181A',
+          boxShadow: 'var(--sh-button)'
         }}
       >
         <PoweredByMorphoBadge aria-hidden="true" focusable="false" style={{ height: 24, width: 'auto' }} />

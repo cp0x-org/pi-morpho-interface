@@ -20,6 +20,7 @@
   },
   "footer": {
     "home": "cp0x 首页",
+    "openSource": "开源",
     "telegram": "在 Telegram 上关注 cp0x（在新标签页中打开）",
     "twitter": "在 X（Twitter）上关注 cp0x（在新标签页中打开）",
     "github": "在 GitHub 上关注 cp0x（在新标签页中打开）"
@@ -28,6 +29,7 @@
     "connect": "连接钱包"
   },
   "common": {
+    "loading": "加载中",
     "na": "不适用",
     "naShort": "无数据",
     "max": "最大",

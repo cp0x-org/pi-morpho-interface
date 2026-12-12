@@ -15,7 +15,7 @@ import Popper from '@mui/material/Popper';
 import Typography from '@mui/material/Typography';
 
 // project imports
-import { ThemeDirection, ThemeMode } from 'config';
+import { ThemeDirection } from 'config';
 import MainCard from 'ui-component/cards/MainCard';
 import Transitions from 'ui-component/extended/Transitions';
 import { drawerWidth, gridSpacing } from 'store/constant';
@@ -40,12 +40,9 @@ function HeaderAvatar({ children, sx, ref, ...others }: HeaderAvatarProps) {
         ...theme.typography.commonAvatar,
         ...theme.typography.mediumAvatar,
         display: { xs: 'none', md: 'flex' },
-        bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'secondary.light',
-        color: theme.palette.mode === ThemeMode.DARK ? 'secondary.main' : 'secondary.dark',
-        '&:hover': {
-          bgcolor: theme.palette.mode === ThemeMode.DARK ? 'secondary.main' : 'secondary.dark',
-          color: theme.palette.mode === ThemeMode.DARK ? 'secondary.light' : 'secondary.light'
-        }
+        bgcolor: 'var(--surface2)',
+        color: 'var(--ink2)',
+        '&:hover': { bgcolor: 'var(--menu-hover)' }
       }}
       {...others}
     >

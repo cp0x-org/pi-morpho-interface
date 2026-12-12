@@ -315,7 +315,7 @@ export default function BorrowPage() {
       </Box>
       {morphoPositions.length > 0 && (
         <Box sx={{ marginBottom: 4 }}>
-          <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 1 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 1 }}>
             <FormattedMessage id="common.yourPositions" />
           </Typography>
           <TableContainer component={Paper} sx={{ marginBottom: 2 }}>
@@ -395,7 +395,7 @@ export default function BorrowPage() {
           </TableContainer>
         </Box>
       )}
-      <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 3 }}>
+      <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 3 }}>
         <FormattedMessage id="borrow.availableMarkets" />
       </Typography>
 
@@ -531,7 +531,6 @@ export default function BorrowPage() {
                     direction={sortField === 'chain' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('chain')}
                     IconComponent={sortField === 'chain' ? undefined : UnfoldMore}
-                    sx={{ '.MuiTableSortLabel-icon': { opacity: 1, visibility: 'visible' } }}
                   >
                     <FormattedMessage id="table.network" />
                   </TableSortLabel>
@@ -544,12 +543,6 @@ export default function BorrowPage() {
                     direction={sortField === 'loanAsset' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('loanAsset')}
                     IconComponent={sortField === 'loanAsset' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.loanAsset" />
                   </TableSortLabel>
@@ -562,12 +555,6 @@ export default function BorrowPage() {
                     direction={sortField === 'collateralAsset' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('collateralAsset')}
                     IconComponent={sortField === 'collateralAsset' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.collateralAsset" />
                   </TableSortLabel>
@@ -580,12 +567,6 @@ export default function BorrowPage() {
                     direction={sortField === 'lltv' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('lltv')}
                     IconComponent={sortField === 'lltv' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.lltv" />
                   </TableSortLabel>
@@ -598,12 +579,6 @@ export default function BorrowPage() {
                     direction={sortField === 'borrowApy' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('borrowApy')}
                     IconComponent={sortField === 'borrowApy' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.borrowApy" />
                   </TableSortLabel>
@@ -616,12 +591,6 @@ export default function BorrowPage() {
                     direction={sortField === 'supplyApy' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('supplyApy')}
                     IconComponent={sortField === 'supplyApy' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.supplyApy" />
                   </TableSortLabel>
@@ -634,7 +603,6 @@ export default function BorrowPage() {
                     direction={sortField === 'sizeUsd' ? sortOrder : 'desc'}
                     onClick={() => handleRequestSort('sizeUsd')}
                     IconComponent={sortField === 'sizeUsd' ? undefined : UnfoldMore}
-                    sx={{ '.MuiTableSortLabel-icon': { opacity: 1, visibility: 'visible' } }}
                   >
                     <FormattedMessage id="table.marketSize" />
                   </TableSortLabel>
@@ -647,7 +615,6 @@ export default function BorrowPage() {
                     direction={sortField === 'totalLiquidityUsd' ? sortOrder : 'desc'}
                     onClick={() => handleRequestSort('totalLiquidityUsd')}
                     IconComponent={sortField === 'totalLiquidityUsd' ? undefined : UnfoldMore}
-                    sx={{ '.MuiTableSortLabel-icon': { opacity: 1, visibility: 'visible' } }}
                   >
                     <FormattedMessage id="table.totalLiquidity" />
                   </TableSortLabel>

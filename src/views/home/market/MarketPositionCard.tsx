@@ -3,12 +3,12 @@ import { AccrualPosition } from '@morpho-org/blue-sdk';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import { Card, Divider, Paper, Stack, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Card, Paper, Stack, Typography } from '@mui/material';
 import { ArrowRightAlt } from '@mui/icons-material';
 
 import { MarketInterface } from 'types/market';
 import { visuallyHidden } from 'utils/a11y';
+import { fitValueFontSize } from 'utils/fitValue';
 import { shortenAddress } from 'utils/formatters';
 
 /** Matches both the simulated position and an `AccrualPosition`, whose `ltv` is null while there is no debt. */
@@ -42,17 +42,15 @@ const formatPercent = (value: bigint | null | undefined) =>
 // they never change per user, so mixing them in here made the card read as if LLTV were part of the position.
 
 export default function MarketPositionCard({ market, position, futurePosition, isChanged, viewedAccount }: MarketPositionCardProps) {
-  const theme = useTheme();
   const intl = useIntl();
 
-  const cardSx = {
-    ...theme.applyStyles('dark', { bgcolor: 'background.default', border: 'none', borderRadius: '12px', padding: '20px' })
-  };
-
   const title = (
-    <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '16px' }}>
+    <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
       {viewedAccount ? (
-        <FormattedMessage id="position.viewedTitle" values={{ address: shortenAddress(viewedAccount) }} />
+        <FormattedMessage
+          id="position.viewedTitle"
+          values={{ address: <span style={{ textTransform: 'none' }}>{shortenAddress(viewedAccount)}</span> }}
+        />
       ) : (
         <FormattedMessage id="common.yourPosition" />
       )}
@@ -61,10 +59,9 @@ export default function MarketPositionCard({ market, position, futurePosition, i
 
   if (!position) {
     return (
-      <Paper>
+      <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
         {title}
-        <Divider sx={{ mb: 2 }} />
-        <Typography variant="body1" sx={{ color: theme.palette.grey[500] }}>
+        <Typography variant="body1" sx={{ color: 'text.secondary' }}>
           <FormattedMessage id="market.noPosition" />
         </Typography>
       </Paper>
@@ -124,27 +121,35 @@ export default function MarketPositionCard({ market, position, futurePosition, i
   }
 
   return (
-    <Paper>
+    <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
       {title}
       <Grid container spacing={2}>
         {cells.map((cell) => (
           <Grid key={cell.labelId} size={{ xs: 12, sm: 6 }}>
-            <Card sx={cardSx}>
-              <Stack spacing={'12px'}>
-                <Typography variant="h5" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
+            <Card sx={{ bgcolor: 'background.default', p: 2, boxShadow: 'none', height: '100%', overflow: 'visible' }}>
+              <Stack spacing={'12px'} sx={{ containerType: 'inline-size' }}>
+                <Typography variant="overline" component="div" color="text.secondary">
                   <FormattedMessage id={cell.labelId} values={cell.values} />
                 </Typography>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography variant="h4" component="p" sx={{ color: cell.future ? theme.palette.grey[500] : 'inherit' }}>
+                  <Typography
+                    variant="h2"
+                    component="p"
+                    sx={{
+                      fontSize: fitValueFontSize(cell.value),
+                      whiteSpace: 'nowrap',
+                      color: cell.future ? 'text.secondary' : 'inherit'
+                    }}
+                  >
                     {cell.value}
                   </Typography>
                   {cell.future && (
                     <>
-                      <ArrowRightAlt style={{ color: theme.palette.grey[500] }} />
+                      <ArrowRightAlt sx={{ color: 'text.secondary' }} />
                       <Box component="span" sx={visuallyHidden}>
                         <FormattedMessage id="market.changesTo" />
                       </Box>
-                      <Typography variant="h4" component="p">
+                      <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(cell.future), whiteSpace: 'nowrap' }}>
                         {cell.future}
                       </Typography>
                     </>

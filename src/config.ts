@@ -37,8 +37,8 @@ export const APP_AUTH: AuthProvider = AuthProvider.JWT;
 const config: ConfigProps = {
   menuOrientation: MenuOrientation.HORIZONTAL,
   miniDrawer: false,
-  fontFamily: `'Roboto', sans-serif`,
-  borderRadius: 8,
+  fontFamily: 'var(--font)',
+  borderRadius: 14,
   outlinedFilled: true,
   mode: ThemeMode.DARK,
   presetColor: 'cp0x',

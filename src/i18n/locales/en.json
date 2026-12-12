@@ -20,6 +20,7 @@
   },
   "footer": {
     "home": "cp0x home",
+    "openSource": "Open source",
     "telegram": "cp0x on Telegram (opens in a new tab)",
     "twitter": "cp0x on X (Twitter) (opens in a new tab)",
     "github": "cp0x on GitHub (opens in a new tab)"
@@ -28,6 +29,7 @@
     "connect": "Connect Wallet"
   },
   "common": {
+    "loading": "Loading",
     "na": "N/A",
     "naShort": "n/a",
     "max": "Max",

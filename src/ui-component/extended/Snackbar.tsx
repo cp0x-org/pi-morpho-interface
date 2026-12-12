@@ -101,36 +101,18 @@ export default function Snackbar() {
             action={
               <>
                 {actionButton !== false && (
-                  <Button
-                    size="small"
-                    onClick={handleClose}
-                    sx={{
-                      color: alert.color === 'success' || alert.color === 'warning' ? 'common.black' : 'common.white'
-                    }}
-                  >
+                  <Button size="small" onClick={handleClose} sx={{ color: 'inherit' }}>
                     UNDO
                   </Button>
                 )}
                 {close !== false && (
-                  <IconButton
-                    sx={{
-                      color: alert.color === 'success' || alert.color === 'warning' ? 'common.black' : 'common.white'
-                    }}
-                    size="small"
-                    aria-label="close"
-                    onClick={handleClose}
-                  >
+                  <IconButton color="inherit" size="small" aria-label="close" onClick={handleClose}>
                     <CloseIcon fontSize="small" />
                   </IconButton>
                 )}
               </>
             }
-            sx={{
-              '.MuiAlert-action': { mb: 0.5 },
-              ...(alert.variant === 'outlined' && {
-                bgcolor: 'background.paper'
-              })
-            }}
+            sx={{ '.MuiAlert-action': { mb: 0.5 } }}
           >
             {message}
           </Alert>

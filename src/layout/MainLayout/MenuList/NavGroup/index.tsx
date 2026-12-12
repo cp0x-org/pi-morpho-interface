@@ -54,7 +54,7 @@ export default function NavGroup({ item, lastItem, remItems, lastItemId, selecte
   const downMD = useMediaQuery(theme.breakpoints.down('md'));
   const { pathname } = useLocation();
 
-  const { menuOrientation, borderRadius } = useConfig();
+  const { menuOrientation } = useConfig();
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downMD;
@@ -202,7 +202,7 @@ export default function NavGroup({ item, lastItem, remItems, lastItemId, selecte
           <ListItemButton
             selected={isSelected}
             sx={{
-              borderRadius: `${borderRadius}px`,
+              borderRadius: 'var(--r-control)',
               p: 1,
               my: 0.5,
               mr: 1,
@@ -288,7 +288,7 @@ export default function NavGroup({ item, lastItem, remItems, lastItemId, selecte
                             },
                             '&::-webkit-scrollbar-thumb': {
                               bgcolor: 'divider',
-                              borderRadius: 4
+                              borderRadius: 'var(--r-control)'
                             }
                           }}
                         >

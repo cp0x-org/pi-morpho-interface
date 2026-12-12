@@ -84,6 +84,7 @@ export function ViewedPositionBanner({ account, connected, ownHref }: { account:
           title={account}
           label={shortenAddress(account)}
           aria-label={intl.formatMessage({ id: 'position.returnToWallet' }, { address: account })}
+          sx={{ '& .MuiChip-label': { textTransform: 'none' } }}
         />
       </Stack>
       <Typography variant="body2" sx={{ mt: 0.5 }}>

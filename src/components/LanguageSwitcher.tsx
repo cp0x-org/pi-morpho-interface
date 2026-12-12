@@ -59,7 +59,17 @@ export default function LanguageSwitcher({ fullWidth = false }: LanguageSwitcher
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? 'language-switcher-menu' : undefined}
-        sx={{ textTransform: 'none', fontWeight: 500, justifyContent: fullWidth ? 'flex-start' : 'center' }}
+        sx={{
+          minWidth: 40,
+          minHeight: 40,
+          px: 1,
+          textTransform: 'none',
+          fontWeight: 500,
+          justifyContent: fullWidth ? 'flex-start' : 'center',
+          bgcolor: 'var(--surface2)',
+          boxShadow: 'var(--sh-button)',
+          '&[aria-expanded="true"], &[aria-expanded="true"]:hover': { bgcolor: 'var(--accent-bg)', color: 'var(--ink)' }
+        }}
       >
         {nextLocale.shortLabel}
       </Button>

@@ -9,11 +9,12 @@ import { enqueueSnackbar, MaterialDesignContent, SnackbarProvider } from 'notist
 // project imports
 import SubCard from 'ui-component/cards/SubCard';
 
-const StyledMaterialDesignContent = styled(MaterialDesignContent)(({ theme }) => ({
+const StyledMaterialDesignContent = styled(MaterialDesignContent)({
   '&.notistack-MuiContent-warning': {
-    color: theme.palette.common.black
+    color: 'var(--amber)',
+    background: 'var(--amber-bg)'
   }
-}));
+});
 
 // ==============================|| NOTISTACK - COLOR VARIANTS ||============================== //
 
@@ -25,7 +26,7 @@ export default function ColorVariants() {
           <Grid>
             <Button
               variant="contained"
-              sx={{ bgcolor: 'grey.900', '&:hover': { bgcolor: 'grey.700' } }}
+              color="secondary"
               onClick={() => enqueueSnackbar('This is default message.')}
             >
               Default

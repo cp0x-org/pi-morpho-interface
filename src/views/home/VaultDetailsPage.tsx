@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
-import { Typography, CircularProgress, Paper, Grid, Tabs, Tab, Tooltip, IconButton, Stack, useTheme, Card } from '@mui/material';
+import { Typography, CircularProgress, Paper, Grid, Tabs, Tab, Tooltip, IconButton, Stack, Card } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import React, { useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import SubCard from 'ui-component/cards/SubCard';
 import { useAccount, useReadContract } from 'wagmi';
 import { useWalletChainSync } from 'hooks/useWalletChainSync';
 import { useSearchParams } from 'react-router-dom';
+import { fitValueFontSize } from 'utils/fitValue';
 import { formatShortUSDS } from 'utils/formatters';
 import { TokenIcon } from 'components/TokenIcon';
 import { BalanceReadError } from 'components/BalanceReadError';
@@ -24,7 +25,6 @@ import TabPanel from './components/TabPanel';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 export default function VaultDetailsPage() {
-  const theme = useTheme();
   const intl = useIntl();
   const { vaultAddress } = useParams<{ vaultAddress: string }>();
   const [searchParams] = useSearchParams();
@@ -101,9 +101,14 @@ export default function VaultDetailsPage() {
     );
   }
 
+  const netApy = (vault.state.avgNetApy * 100).toFixed(2);
+  const totalAssetsUsd = formatShortUSDS(vault.state.totalAssetsUsd);
+  const liquidityUsd = vault.version === 'v2' && vault.state.liquidityUsd != null ? formatShortUSDS(vault.state.liquidityUsd) : null;
+  const balance = vaultBalance ? parseFloat(formatUnits(vaultBalance, vault.asset.decimals || 18)).toFixed(4) : '0';
+
   return (
     <Box sx={{ padding: '16px 0px' }}>
-      <Paper sx={{ padding: 0, marginBottom: 3 }}>
+      <Box sx={{ mb: 3 }}>
         <Grid container spacing={12.5}>
           <Grid size={{ xs: 12, md: 7 }}>
             <Box
@@ -113,9 +118,9 @@ export default function VaultDetailsPage() {
                 flexDirection: 'column',
                 marginBottom: '40px',
                 width: '100%',
-                backgroundColor: 'background.default',
-                backgroundOpacity: 0.1,
-                borderRadius: '12px'
+                bgcolor: 'background.paper',
+                boxShadow: 'var(--sh-card)',
+                borderRadius: 'var(--r-card)'
               }}
             >
               <Grid container sx={{ width: '100%', marginBottom: '40px', paddingTop: '20px' }}>
@@ -131,22 +136,11 @@ export default function VaultDetailsPage() {
                   </Box>
                 </Grid>
                 <Grid size={{ xs: 12, md: 10 }}>
-                  <Typography
-                    variant="h4"
-                    component="span"
-                    sx={{
-                      display: 'block',
-                      width: '100%',
-                      height: '50%',
-                      fontFamily: 'Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
-                      fontSize: '16px',
-                      color: theme.palette.grey[500]
-                    }}
-                  >
+                  <Typography variant="overline" component="p" color="text.secondary">
                     <FormattedMessage id="vault.details" />
                   </Typography>
-                  <Box display="flex" alignItems="center">
-                    <Typography variant="h2" component="h1" sx={{ display: 'inline' }}>
+                  <Box display="flex" alignItems="center" flexWrap="wrap" rowGap={0.5}>
+                    <Typography variant="h2" component="h1" sx={{ display: 'inline', minWidth: 0, overflowWrap: 'anywhere' }}>
                       {vault.name || intl.formatMessage({ id: 'common.na' })}
                     </Typography>
                     <Box sx={{ ml: 1 }}>
@@ -157,9 +151,9 @@ export default function VaultDetailsPage() {
                         <IconButton
                           aria-label={intl.formatMessage({ id: 'vault.copyVaultAria' }, { address: vault.address })}
                           onClick={() => copyToClipboard(vault.address || '')}
-                          sx={{ ml: 0.2, padding: '5px', marginLeft: '10px' }}
+                          sx={{ ml: 0.2, padding: '5px', marginLeft: '10px', flexShrink: 0 }}
                         >
-                          <ContentCopyIcon sx={{ fontSize: '22px', color: theme.palette.grey[500] }} />
+                          <ContentCopyIcon sx={{ fontSize: '22px', color: 'text.secondary' }} />
                         </IconButton>
                       </Tooltip>
                     )}
@@ -169,10 +163,10 @@ export default function VaultDetailsPage() {
 
               <Grid container size={{ xs: 12 }} spacing={2}>
                 <Grid size={{ xs: 12, sm: 4 }}>
-                  <SubCard sx={{ border: 'none', backgroundColor: 'transparent', ':hover': { boxShadow: 'none' } }}>
+                  <SubCard sx={{ bgcolor: 'background.default', boxShadow: 'none', height: '100%' }}>
                     <Stack spacing={1}>
-                      <Box display="flex" alignItems="center">
-                        <Typography variant="h2" component="span" sx={{ display: 'inline' }}>
+                      <Box display="flex" alignItems="center" flexWrap="wrap" rowGap={0.5}>
+                        <Typography variant="h2" component="span" sx={{ display: 'inline', minWidth: 0, overflowWrap: 'anywhere' }}>
                           {vault.asset.symbol || intl.formatMessage({ id: 'common.na' })}
                         </Typography>
                         {vault.asset.address && (
@@ -183,26 +177,29 @@ export default function VaultDetailsPage() {
                                 { symbol: vault.asset.symbol || intl.formatMessage({ id: 'vault.asset' }), address: vault.asset.address }
                               )}
                               onClick={() => copyToClipboard(vault.asset.address || '')}
-                              sx={{ ml: 0.2, padding: '5px', marginLeft: '10px' }}
+                              sx={{ ml: 0.2, padding: '5px', marginLeft: '10px', flexShrink: 0 }}
                             >
-                              <ContentCopyIcon sx={{ fontSize: '22px', color: theme.palette.grey[500] }} />
+                              <ContentCopyIcon sx={{ fontSize: '22px', color: 'text.secondary' }} />
                             </IconButton>
                           </Tooltip>
                         )}
                       </Box>
-                      <Typography variant="h6" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
+                      <Typography variant="overline" component="div" color="text.secondary">
                         <FormattedMessage id="vault.asset" />
                       </Typography>
                     </Stack>
                   </SubCard>
                 </Grid>
                 <Grid size={{ xs: 12, sm: 4 }}>
-                  <SubCard sx={{ border: 'none', backgroundColor: 'transparent', ':hover': { boxShadow: 'none' } }}>
-                    <Stack spacing={1}>
-                      <Typography variant="h3" component="p">
-                        {(vault.state.avgNetApy * 100).toFixed(2)} %
+                  <SubCard sx={{ bgcolor: 'background.default', boxShadow: 'none', height: '100%', overflow: 'visible' }}>
+                    <Stack spacing={1} sx={{ containerType: 'inline-size' }}>
+                      <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(`${netApy} %`) }}>
+                        <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                          {netApy}
+                        </Box>
+                        {' %'}
                       </Typography>
-                      <Typography variant="h6" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
+                      <Typography variant="overline" component="div" color="text.secondary">
                         <FormattedMessage id="vault.apy" />
                       </Typography>
                     </Stack>
@@ -210,25 +207,25 @@ export default function VaultDetailsPage() {
                 </Grid>
 
                 <Grid size={{ xs: 12, sm: 4 }}>
-                  <SubCard sx={{ border: 'none', backgroundColor: 'transparent', ':hover': { boxShadow: 'none' } }}>
-                    <Stack spacing={1}>
-                      <Typography variant="h3" component="p">
-                        {formatShortUSDS(vault.state.totalAssetsUsd)}
+                  <SubCard sx={{ bgcolor: 'background.default', boxShadow: 'none', height: '100%', overflow: 'visible' }}>
+                    <Stack spacing={1} sx={{ containerType: 'inline-size' }}>
+                      <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(totalAssetsUsd), whiteSpace: 'nowrap' }}>
+                        {totalAssetsUsd}
                       </Typography>
-                      <Typography variant="h6" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
+                      <Typography variant="overline" component="div" color="text.secondary">
                         <FormattedMessage id="vault.totalDepositsUsd" />
                       </Typography>
                     </Stack>
                   </SubCard>
                 </Grid>
-                {vault.version === 'v2' && vault.state.liquidityUsd != null && (
+                {liquidityUsd != null && (
                   <Grid size={{ xs: 12, sm: 4 }}>
-                    <SubCard sx={{ border: 'none', backgroundColor: 'transparent', ':hover': { boxShadow: 'none' } }}>
-                      <Stack spacing={1}>
-                        <Typography variant="h3" component="p">
-                          {formatShortUSDS(vault.state.liquidityUsd)}
+                    <SubCard sx={{ bgcolor: 'background.default', boxShadow: 'none', height: '100%', overflow: 'visible' }}>
+                      <Stack spacing={1} sx={{ containerType: 'inline-size' }}>
+                        <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(liquidityUsd), whiteSpace: 'nowrap' }}>
+                          {liquidityUsd}
                         </Typography>
-                        <Typography variant="h6" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
+                        <Typography variant="overline" component="div" color="text.secondary">
                           <FormattedMessage id="vault.liquidityUsd" />
                         </Typography>
                       </Stack>
@@ -240,44 +237,24 @@ export default function VaultDetailsPage() {
 
             {!isBalanceLoading && vaultBalance !== 0n && (
               <Grid size={{ xs: 12 }}>
-                <Paper>
-                  <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '40px' }}>
+                <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+                  <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
                     <FormattedMessage id="common.yourPosition" />
                   </Typography>
                   <Grid container spacing={2} sx={{ padding: '0px' }}>
                     <Grid size={{ xs: 12, sm: 6 }} sx={{ padding: '0px' }}>
-                      <Card
-                        sx={{
-                          ...theme.applyStyles('dark', {
-                            bgcolor: 'background.default',
-                            border: 'none',
-                            borderRadius: '12px',
-                            padding: '20px'
-                          })
-                        }}
-                      >
-                        <Stack spacing={'30px'} sx={{ padding: '0px' }}>
-                          <Typography
-                            variant="h5"
-                            component="div"
-                            sx={{ fontWeight: 400, color: theme.palette.grey[500], height: '24px', marginBottom: '8px' }}
-                          >
-                            <FormattedMessage id="vault.balanceWithSymbol" values={{ symbol: vault.asset.symbol }} />
+                      <Card sx={{ bgcolor: 'background.default', boxShadow: 'none', p: 2, overflow: 'visible' }}>
+                        <Stack spacing={1.5} sx={{ containerType: 'inline-size' }}>
+                          <Typography variant="overline" component="div" color="text.secondary">
+                            <FormattedMessage
+                              id="vault.balanceWithSymbol"
+                              values={{ symbol: <span style={{ textTransform: 'none' }}>{vault.asset.symbol}</span> }}
+                            />
                           </Typography>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
-                            <Typography variant="h3" component="p" sx={{ color: theme.palette.grey[500] }}>
-                              {vaultBalance ? parseFloat(formatUnits(vaultBalance, vault.asset.decimals || 18)).toFixed(4) : '0'}
+                            <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(balance), whiteSpace: 'nowrap' }}>
+                              {balance}
                             </Typography>
-                            {/*{isChanged && futurePosition && (*/}
-                            {/*  <>*/}
-                            {/*    <ArrowRightAlt style={{ color: theme.palette.grey[500] }} />*/}
-                            {/*    <Typography variant="h3">*/}
-                            {/*      {futurePosition?.borrowAssets*/}
-                            {/*        ? parseFloat(formatUnits(futurePosition?.borrowAssets, marketData.loanAsset?.decimals || 18)).toFixed(4)*/}
-                            {/*        : '0'}*/}
-                            {/*    </Typography>*/}
-                            {/*  </>*/}
-                            {/*)}*/}
                           </Box>
                           <BalanceReadError id="vault-balance-error" isError={isBalanceError} onRetry={refetchVaultBalance} />
                         </Stack>
@@ -289,48 +266,36 @@ export default function VaultDetailsPage() {
             )}
           </Grid>
           <Grid size={{ xs: 12, md: 5 }}>
-            <Paper sx={{ mb: 3, backgroundColor: 'background.default' }}>
-              <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+            <Paper sx={{ mb: 3, p: 2 }}>
+              <Box sx={{ mb: 2 }}>
                 <Tabs
                   value={tabValue}
                   onChange={handleTabChange}
                   aria-label={intl.formatMessage({ id: 'vault.tabsAria' })}
-                  sx={{
-                    height: '58px',
-                    minHeight: '58px',
-                    borderColor: 'black',
-                    width: '100%',
-                    '& .MuiTabs-flexContainer': {
-                      border: 0,
-                      height: '100%',
-                      width: '100%'
-                    }
-                  }}
+                  variant="fullWidth"
                 >
                   <Tab
                     label={intl.formatMessage({ id: 'vault.tabDeposit' })}
                     id="vault-tab-0"
                     aria-controls="vault-tabpanel-0"
-                    sx={{ height: '100%', flex: 1 }}
                   />
                   <Tab
                     label={intl.formatMessage({ id: 'vault.tabWithdraw' })}
                     id="vault-tab-1"
                     aria-controls="vault-tabpanel-1"
-                    sx={{ height: '100%', flex: 1 }}
                   />
                 </Tabs>
               </Box>
-              <TabPanel value={tabValue} index={0} idPrefix="vault" sx={{ bgcolor: theme.palette.background.paper }}>
+              <TabPanel value={tabValue} index={0} idPrefix="vault">
                 <DepositTab vaultAddress={vaultAddress as string} vaultData={vault} chainId={vaultChainId} />
               </TabPanel>
-              <TabPanel value={tabValue} index={1} idPrefix="vault" sx={{ bgcolor: theme.palette.background.paper }}>
+              <TabPanel value={tabValue} index={1} idPrefix="vault">
                 <WithdrawTab vaultAddress={vaultAddress as string} vaultData={vault} chainId={vaultChainId} />
               </TabPanel>
             </Paper>
           </Grid>
         </Grid>
-      </Paper>
+      </Box>
     </Box>
   );
 }

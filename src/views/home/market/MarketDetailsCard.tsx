@@ -3,7 +3,6 @@ import { formatUnits } from 'viem';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import { IconButton, Link, Paper, Tooltip, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 
 import { ChainIcon } from 'components/ChainIcon';
@@ -30,7 +29,6 @@ const ORACLE_PRICE_SCALE = 10n ** 36n;
 // changes per user), which left the right column empty below the position.
 
 export default function MarketDetailsCard({ market, chainId, oraclePrice }: MarketDetailsCardProps) {
-  const theme = useTheme();
   const intl = useIntl();
   const explorer = useExplorerUrl(chainId);
   const { copySuccessMsg, copyToClipboard } = useCopyToClipboard();
@@ -51,7 +49,7 @@ export default function MarketDetailsCard({ market, chainId, oraclePrice }: Mark
   const renderCopy = (ariaLabel: string, text: string) => (
     <Tooltip title={copyTitle} placement="top">
       <IconButton aria-label={ariaLabel} onClick={() => copyToClipboard(text)} sx={{ padding: '3px' }}>
-        <ContentCopyIcon sx={{ fontSize: '14px', color: theme.palette.grey[500] }} />
+        <ContentCopyIcon sx={{ fontSize: '14px', color: 'text.secondary' }} />
       </IconButton>
     </Tooltip>
   );
@@ -92,6 +90,7 @@ export default function MarketDetailsCard({ market, chainId, oraclePrice }: Mark
               rel="noopener noreferrer"
               variant="body2"
               aria-label={intl.formatMessage({ id: 'market.oracleAria' }, { address: oracleAddress })}
+              sx={{ color: 'text.secondary', textDecoration: 'underline' }}
             >
               {shortenAddress(oracleAddress)}
             </Link>
@@ -119,8 +118,8 @@ export default function MarketDetailsCard({ market, chainId, oraclePrice }: Mark
   ];
 
   return (
-    <Paper>
-      <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '16px' }}>
+    <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+      <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
         <FormattedMessage id="market.detailsTitle" />
       </Typography>
       {/* Pairs flow into two columns on a wide screen: stretched across the full width, a label and its value
@@ -137,7 +136,7 @@ export default function MarketDetailsCard({ market, chainId, oraclePrice }: Mark
       >
         {rows.map((row) => (
           <Box key={row.labelId} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, minWidth: 0 }}>
-            <Typography component="dt" variant="body2" sx={{ color: theme.palette.grey[500] }}>
+            <Typography component="dt" variant="body2" sx={{ color: 'text.secondary' }}>
               <FormattedMessage id={row.labelId} />
             </Typography>
             <Box component="dd" sx={{ margin: 0, display: 'flex', alignItems: 'center', minWidth: 0 }}>

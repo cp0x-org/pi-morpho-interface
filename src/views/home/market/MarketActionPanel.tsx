@@ -3,7 +3,6 @@ import { AccrualPosition, Market, MarketParams } from '@morpho-org/blue-sdk';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import { Paper, Tab, Tabs, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import type { Address } from 'viem';
 
@@ -56,7 +55,6 @@ const noop = () => {};
 // second one belonged to lenders. The side lives in `?side=`, like /fixed, so a view can be linked to.
 
 export default function MarketActionPanel(props: MarketActionPanelProps) {
-  const theme = useTheme();
   const intl = useIntl();
   const [searchParams, setSearchParams] = useSearchParams();
   const { account, connected, isOther } = props;
@@ -163,9 +161,9 @@ export default function MarketActionPanel(props: MarketActionPanelProps) {
 
   const header = (
     <Box
-      sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, padding: '16px 16px 12px' }}
+      sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: 1.5 }}
     >
-      <Typography variant="h4" component="h2">
+      <Typography variant="overline" component="h2" color="text.secondary">
         <FormattedMessage id="market.actionsTitle" />
       </Typography>
       <ToggleButtonGroup
@@ -189,7 +187,7 @@ export default function MarketActionPanel(props: MarketActionPanelProps) {
 
   if (!marketId || !market || !chainId) {
     return (
-      <Paper>
+      <Paper sx={{ p: 2 }}>
         {header}
         <Typography role="alert" color="error" sx={{ padding: 2 }}>
           <FormattedMessage id="market.notFound" />
@@ -200,7 +198,7 @@ export default function MarketActionPanel(props: MarketActionPanelProps) {
 
   if (!connected && !isOther) {
     return (
-      <Paper>
+      <Paper sx={{ p: 2 }}>
         {header}
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, padding: '8px 16px 24px' }}>
           <Typography role="status" color="text.secondary">
@@ -213,15 +211,15 @@ export default function MarketActionPanel(props: MarketActionPanelProps) {
   }
 
   return (
-    <Paper sx={{ backgroundColor: 'background.default' }}>
+    <Paper sx={{ p: 2 }}>
       {header}
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box sx={{ mb: 2 }}>
         <Tabs
           value={activeIndex}
           onChange={handleTabChange}
           variant="fullWidth"
           aria-label={intl.formatMessage({ id: side === 'lend' ? 'market.lendActionsAria' : 'market.mainActionsAria' })}
-          sx={{ '& .MuiTab-root': { minWidth: 0, px: 1.5, fontSize: '14px' } }}
+          sx={{ '& .MuiTab-root': { minWidth: 0, px: 1, overflowWrap: 'anywhere' } }}
         >
           {tabs.map((tab, index) => (
             <Tab
@@ -238,7 +236,7 @@ export default function MarketActionPanel(props: MarketActionPanelProps) {
       </Box>
 
       {tabs.map((tab, index) => (
-        <TabPanel key={tab.key} value={activeIndex} index={index} idPrefix="market-action" sx={{ bgcolor: theme.palette.background.paper }}>
+        <TabPanel key={tab.key} value={activeIndex} index={index} idPrefix="market-action">
           {renderTab(tab.key)}
         </TabPanel>
       ))}
