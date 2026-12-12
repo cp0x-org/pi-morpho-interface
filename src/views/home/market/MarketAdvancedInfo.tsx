@@ -10,6 +10,7 @@ import type { MarketInterface } from 'types/market';
 import type { MarketBorrowerPosition, MarketBorrowerPositionsSnapshot, MarketVaultExposure } from '@/api/morphoRest';
 import { useExplorerUrl } from 'hooks/midnight/useExplorerUrl';
 import { routes } from 'utils/routes';
+import { tooltipPosition } from 'utils/tooltipPosition';
 import TabPanel from 'views/home/components/TabPanel';
 
 interface MarketAdvancedInfoProps {
@@ -292,11 +293,9 @@ function LiquidationRiskChart({ points, market, oraclePrice }: { points: Liquida
   const [fullRange, setFullRange] = useState(false);
   const [hoveredPoint, setHoveredPoint] = useState<{ point: LiquidationRiskPoint; left: number; top: number } | null>(null);
   const updateTooltip = (point: LiquidationRiskPoint, event: ReactMouseEvent<SVGCircleElement>) => {
-    setHoveredPoint({
-      point,
-      left: Math.max(8, Math.min(event.clientX + 14, window.innerWidth - 330)),
-      top: Math.max(8, Math.min(event.clientY + 14, window.innerHeight - 230))
-    });
+    const scale = Number.parseFloat(getComputedStyle(document.documentElement).zoom);
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    setHoveredPoint({ point, ...tooltipPosition(event, viewport, scale) });
   };
   const hasFullRange = (points[points.length - 1]?.shockPct ?? 0) > 30;
   const displayRangePct = fullRange && hasFullRange ? Math.min(80, Math.ceil(points[points.length - 1].shockPct / 10) * 10) : 30;

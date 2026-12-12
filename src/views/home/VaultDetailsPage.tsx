@@ -139,8 +139,8 @@ export default function VaultDetailsPage() {
                   <Typography variant="overline" component="p" color="text.secondary">
                     <FormattedMessage id="vault.details" />
                   </Typography>
-                  <Box display="flex" alignItems="center">
-                    <Typography variant="h2" component="h1" sx={{ display: 'inline' }}>
+                  <Box display="flex" alignItems="center" flexWrap="wrap" rowGap={0.5}>
+                    <Typography variant="h2" component="h1" sx={{ display: 'inline', minWidth: 0, overflowWrap: 'anywhere' }}>
                       {vault.name || intl.formatMessage({ id: 'common.na' })}
                     </Typography>
                     <Box sx={{ ml: 1 }}>
@@ -151,7 +151,7 @@ export default function VaultDetailsPage() {
                         <IconButton
                           aria-label={intl.formatMessage({ id: 'vault.copyVaultAria' }, { address: vault.address })}
                           onClick={() => copyToClipboard(vault.address || '')}
-                          sx={{ ml: 0.2, padding: '5px', marginLeft: '10px' }}
+                          sx={{ ml: 0.2, padding: '5px', marginLeft: '10px', flexShrink: 0 }}
                         >
                           <ContentCopyIcon sx={{ fontSize: '22px', color: 'text.secondary' }} />
                         </IconButton>
@@ -165,8 +165,8 @@ export default function VaultDetailsPage() {
                 <Grid size={{ xs: 12, sm: 4 }}>
                   <SubCard sx={{ bgcolor: 'background.default', boxShadow: 'none', height: '100%' }}>
                     <Stack spacing={1}>
-                      <Box display="flex" alignItems="center">
-                        <Typography variant="h2" component="span" sx={{ display: 'inline' }}>
+                      <Box display="flex" alignItems="center" flexWrap="wrap" rowGap={0.5}>
+                        <Typography variant="h2" component="span" sx={{ display: 'inline', minWidth: 0, overflowWrap: 'anywhere' }}>
                           {vault.asset.symbol || intl.formatMessage({ id: 'common.na' })}
                         </Typography>
                         {vault.asset.address && (
@@ -177,7 +177,7 @@ export default function VaultDetailsPage() {
                                 { symbol: vault.asset.symbol || intl.formatMessage({ id: 'vault.asset' }), address: vault.asset.address }
                               )}
                               onClick={() => copyToClipboard(vault.asset.address || '')}
-                              sx={{ ml: 0.2, padding: '5px', marginLeft: '10px' }}
+                              sx={{ ml: 0.2, padding: '5px', marginLeft: '10px', flexShrink: 0 }}
                             >
                               <ContentCopyIcon sx={{ fontSize: '22px', color: 'text.secondary' }} />
                             </IconButton>
@@ -246,7 +246,10 @@ export default function VaultDetailsPage() {
                       <Card sx={{ bgcolor: 'background.default', boxShadow: 'none', p: 2, overflow: 'visible' }}>
                         <Stack spacing={1.5} sx={{ containerType: 'inline-size' }}>
                           <Typography variant="overline" component="div" color="text.secondary">
-                            <FormattedMessage id="vault.balanceWithSymbol" values={{ symbol: vault.asset.symbol }} />
+                            <FormattedMessage
+                              id="vault.balanceWithSymbol"
+                              values={{ symbol: <span style={{ textTransform: 'none' }}>{vault.asset.symbol}</span> }}
+                            />
                           </Typography>
                           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                             <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(balance), whiteSpace: 'nowrap' }}>

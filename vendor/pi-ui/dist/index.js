@@ -1152,8 +1152,12 @@ function We({ nav: e, labels: t }) {
 			let t = e.target;
 			!t || o.current?.contains(t) || a.current?.contains(t) || r(!1);
 		}
-		return window.addEventListener("keydown", e), document.addEventListener("pointerdown", t), () => {
-			window.removeEventListener("keydown", e), document.removeEventListener("pointerdown", t);
+		function i(e) {
+			let t = e.target;
+			!t || o.current?.contains(t) || a.current?.contains(t) || r(!1);
+		}
+		return window.addEventListener("keydown", e), document.addEventListener("focusin", i), document.addEventListener("pointerdown", t), () => {
+			window.removeEventListener("keydown", e), document.removeEventListener("focusin", i), document.removeEventListener("pointerdown", t);
 		};
 	}, [n]), /* @__PURE__ */ l("div", {
 		className: Q.mobileNav,

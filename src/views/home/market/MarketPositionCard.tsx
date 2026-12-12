@@ -47,7 +47,10 @@ export default function MarketPositionCard({ market, position, futurePosition, i
   const title = (
     <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
       {viewedAccount ? (
-        <FormattedMessage id="position.viewedTitle" values={{ address: shortenAddress(viewedAccount) }} />
+        <FormattedMessage
+          id="position.viewedTitle"
+          values={{ address: <span style={{ textTransform: 'none' }}>{shortenAddress(viewedAccount)}</span> }}
+        />
       ) : (
         <FormattedMessage id="common.yourPosition" />
       )}

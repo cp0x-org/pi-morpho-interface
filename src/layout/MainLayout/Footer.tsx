@@ -4,7 +4,7 @@ export const donate = [
 ];
 
 export const footerLinks = [
-  { label: 'Open source', href: 'https://github.com/cp0x-org/pi-morpho-interface' },
+  { labelId: 'footer.openSource', href: 'https://github.com/cp0x-org/pi-morpho-interface' },
   { label: 'pi.cp0x.com', href: 'https://pi.cp0x.com' }
 ];
 

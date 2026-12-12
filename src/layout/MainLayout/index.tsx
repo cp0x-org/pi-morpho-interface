@@ -80,6 +80,10 @@ export default function MainLayout() {
     href: href === '/' ? homeHref : href
   }));
   const socialLinks = socials.map(({ labelId, ...social }) => ({ ...social, label: intl.formatMessage({ id: labelId }) }));
+  const localizedFooterLinks = footerLinks.map(({ href, label, labelId }) => ({
+    href,
+    label: labelId === undefined ? label : intl.formatMessage({ id: labelId })
+  }));
 
   const handleShellClick = (event: MouseEvent<HTMLDivElement>) => {
     if (!(event.target instanceof Element)) return;
@@ -159,7 +163,7 @@ export default function MainLayout() {
         }
         donate={donate}
         socials={socialLinks}
-        footerLinks={footerLinks}
+        footerLinks={localizedFooterLinks}
       >
         <Container id="main-content" data-ui="page" maxWidth="lg" sx={{ pt: 2, pb: 4 }}>
           <Breadcrumbs card={false} sx={{ boxShadow: 'none' }} />

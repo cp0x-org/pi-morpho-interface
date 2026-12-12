@@ -55,12 +55,12 @@
 
 .notistack-Snackbar .notistack-MuiContent-warning {
   color: var(--amber);
-  background: var(--amber-bg);
+  background: linear-gradient(var(--amber-bg), var(--amber-bg)), var(--surface2);
 }
 
 .notistack-Snackbar .notistack-MuiContent-error {
   color: var(--red);
-  background: var(--red-bg);
+  background: linear-gradient(var(--red-bg), var(--red-bg)), var(--surface2);
 }
 
 .notistack-Snackbar .notistack-MuiContent-info {
