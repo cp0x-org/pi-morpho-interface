@@ -90,7 +90,7 @@ export default function NavCollapse({ menu, level, parentId }: NavCollapseProps)
   const downMD = useMediaQuery(theme.breakpoints.down('md'));
   const ref = useRef<HTMLSpanElement>(null);
 
-  const { mode, menuOrientation, borderRadius, themeDirection } = useConfig();
+  const { mode, menuOrientation, themeDirection } = useConfig();
   const { menuMaster } = useGetMenuMaster();
   const drawerOpen = menuMaster.isDashboardDrawerOpened;
   const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downMD;
@@ -202,7 +202,7 @@ export default function NavCollapse({ menu, level, parentId }: NavCollapseProps)
           <ListItemButton
             sx={{
               zIndex: 1201,
-              borderRadius: `${borderRadius}px`,
+              borderRadius: 'var(--r-control)',
               mb: 0.5,
               ...(drawerOpen && level !== 1 && { ml: `${level * 18}px` }),
               ...(!drawerOpen && { pl: 1.25 }),
@@ -234,7 +234,7 @@ export default function NavCollapse({ menu, level, parentId }: NavCollapseProps)
                   color: isSelected ? iconSelectedColor : 'text.primary',
                   ...(!drawerOpen &&
                     level === 1 && {
-                      borderRadius: `${borderRadius}px`,
+                      borderRadius: 'var(--r-control)',
                       width: 46,
                       height: 46,
                       alignItems: 'center',
@@ -311,10 +311,7 @@ export default function NavCollapse({ menu, level, parentId }: NavCollapseProps)
                     content: '""',
                     bgcolor: 'background.paper',
                     transform: 'translateY(-50%) rotate(45deg)',
-                    zIndex: 120,
-                    borderLeft: `1px solid`,
-                    borderBottom: `1px solid`,
-                    borderColor: 'divider'
+                    zIndex: 120
                   }
                 }}
               >

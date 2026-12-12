@@ -1,93 +1,56 @@
-import { useEffect } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { Outlet, useHref, useLocation, useNavigate } from 'react-router-dom';
+import { AppShell } from '@cp0x/pi-ui';
 
 // material-ui
 import { styled, useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import AppBar from '@mui/material/AppBar';
 import Container from '@mui/material/Container';
-import Toolbar from '@mui/material/Toolbar';
 import Box from '@mui/material/Box';
+import Tabs from '@mui/material/Tabs';
+import Tab from '@mui/material/Tab';
 
 // project imports
-import Footer from './Footer';
-import Header from './Header';
-import MainContentStyled from './MainContentStyled';
+import { donate, footerLinks, socials } from './Footer';
+import { menuItems } from './Header/MenuItems';
+import ConnectButtonCustom from 'components/ConnectButtonCustom';
+import LanguageSwitcher from 'components/LanguageSwitcher';
 import Loader from 'ui-component/Loader';
 import Breadcrumbs from 'ui-component/extended/Breadcrumbs';
 
 // third party
 import { useIntl } from 'react-intl';
 
-import { MenuOrientation, ThemeMode } from 'config';
 import useConfig from 'hooks/useConfig';
 import { handlerDrawerOpen, useGetMenuMaster } from 'api/menu';
-import Tabs from '@mui/material/Tabs';
-import Tab, { TabProps } from '@mui/material/Tab';
-import MainCard from '../../ui-component/cards/MainCard';
 import { routes } from 'utils/routes';
+import './MainLayout.css';
 
 // ==============================|| MAIN LAYOUT ||============================== //
 
-// icon tab style
-const AntTabs = styled(Tabs)(({ theme }) => ({
-  background: theme.palette.mode === ThemeMode.DARK ? theme.palette.dark[800] : theme.palette.primary.light,
-  width: 'fit-content',
-  maxWidth: '100%',
-  borderBottom: 'none', // убираем бордер
-  '& .MuiTabs-flexContainer': {
-    border: '1px solid',
-    borderRadius: '12px',
-    borderColor: '#3F3F3F',
-    height: '61px'
-  },
-  '& .MuiTabs-scroller': {
-    borderBottom: 'none'
-  },
-  borderRadius: '12px',
-  boxShadow: 'none',
-  '& .MuiTabs-indicator': {
-    backgroundColor: theme.palette.secondary.main,
-    height: 0 // скрываем индикатор активного таба
-  }
-}));
-
-// style constant
-const AntTab = styled((props: TabProps) => <Tab disableRipple {...props} />)(({ theme }) => ({
+const SectionTab = styled(Tab)({
+  fontSize: 'var(--t-nav-size)',
+  fontWeight: 600,
+  whiteSpace: 'nowrap',
   textTransform: 'none',
   minWidth: 0,
-  fontWeight: theme.typography.fontWeightRegular,
-  fontFamily: 'Roboto, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
-  // fontWeight: 500, // Medium
-  fontSize: '16px',
-  color: theme.palette.grey[100],
-  '&.MuiTab-root': {
-    borderRight: '1px solid #3F3F3F',
-    borderColor: '#3F3F3F',
-    minWidth: '125px'
-  },
-  '&:hover': {
-    color: theme.palette.grey[500],
-    opacity: 1
-  },
-  '&.Mui-selected': {
-    color: theme.palette.background.default,
-    backgroundColor: theme.palette.secondary.main,
-    fontWeight: theme.typography.fontWeightMedium
-  },
-  '&.Mui-focusVisible': {
-    backgroundColor: theme.palette.secondary.main
+  paddingInline: 'clamp(12px, 3vw, 24px)',
+  color: 'var(--muted)',
+  '&.Mui-selected, &.Mui-selected:hover': {
+    color: 'var(--ink)',
+    backgroundColor: 'var(--accent-bg)'
   }
-}));
+});
+
 export default function MainLayout() {
   const theme = useTheme();
   const intl = useIntl();
   const downMD = useMediaQuery(theme.breakpoints.down('md'));
   const downSM = useMediaQuery(theme.breakpoints.down('sm'));
 
-  const { borderRadius, container, miniDrawer, menuOrientation } = useConfig();
-  const { menuMaster, menuMasterLoading } = useGetMenuMaster();
-  const drawerOpen = menuMaster?.isDashboardDrawerOpened;
+  const { miniDrawer } = useConfig();
+  const { menuMasterLoading } = useGetMenuMaster();
+  const shellRef = useRef<HTMLDivElement>(null);
 
   // Portfolio first, then Morpho's order. `match` lists the path prefixes owned by a section, detail pages included.
   const tabs = [
@@ -99,6 +62,7 @@ export default function MainLayout() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const homeHref = useHref('/');
   const currentTabIndex = tabs.findIndex((tab) =>
     tab.match.some((prefix) =>
       prefix.endsWith('/')
@@ -109,6 +73,30 @@ export default function MainLayout() {
 
   const handleChange = (event: React.SyntheticEvent, newValue: number) => {
     navigate(tabs[newValue].path);
+  };
+
+  const nav = menuItems.map(({ titleId, href }) => ({
+    label: intl.formatMessage({ id: titleId }),
+    href: href === '/' ? homeHref : href
+  }));
+  const socialLinks = socials.map(({ labelId, ...social }) => ({ ...social, label: intl.formatMessage({ id: labelId }) }));
+
+  const handleShellClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!(event.target instanceof Element)) return;
+    const link = event.target.closest<HTMLAnchorElement>('a[href]');
+    const shellSection = link?.closest('header, footer');
+    if (!link || shellSection?.parentElement?.parentElement !== event.currentTarget) return;
+
+    const href = link.getAttribute('href');
+    // AppShell renders anchors. Preserve link targets and route Home through React Router.
+    if (menuItems.some((item) => item.opensInNewTab && item.href === href) || socials.some((item) => item.href === href)) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
+    if (href === homeHref && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      navigate('/');
+    }
   };
 
   useEffect(() => {
@@ -127,70 +115,83 @@ export default function MainLayout() {
     downMD && handlerDrawerOpen(false);
   }, [downMD]);
 
-  const isHorizontal = menuOrientation === MenuOrientation.HORIZONTAL && !downMD;
+  useLayoutEffect(() => {
+    if (menuMasterLoading) return;
+    const header = shellRef.current?.querySelector<HTMLElement>(':scope > div > header');
+    if (!header) return;
+
+    const rootStyle = document.documentElement.style;
+    const updateHeaderHeight = () => {
+      // The scroll margin uses layout pixels, including when pi-ui zooms the root.
+      rootStyle.setProperty('--app-header-h', `${header.offsetHeight}px`);
+    };
+    updateHeaderHeight();
+
+    const observer = new ResizeObserver(updateHeaderHeight);
+    observer.observe(header, { box: 'border-box' });
+    return () => {
+      observer.disconnect();
+      rootStyle.removeProperty('--app-header-h');
+    };
+  }, [menuMasterLoading]);
 
   if (menuMasterLoading) return <Loader />;
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      {/* header */}
-      <AppBar enableColorOnDark position="fixed" color="inherit" elevation={0} sx={{ bgcolor: 'background.default' }}>
-        <Toolbar sx={{ p: isHorizontal ? 1.25 : 2 }}>
-          <Header />
-        </Toolbar>
-      </AppBar>
-
-      {/* main content */}
-      <MainContentStyled {...{ borderRadius, menuOrientation, open: drawerOpen, marginTop: 80 }}>
-        <Container
-          maxWidth={'lg'}
-          sx={{
-            ...(!container && { px: { xs: 0 } }),
-            minHeight: 'calc(100vh - 228px)',
-            display: 'flex',
-            flexDirection: 'column'
-          }}
-        >
-          {/* breadcrumb */}
-          <Breadcrumbs />
-          {/*<Outlet />*/}
-
-          {/*<MainCard>*/}
-          <MainCard>
-            <AntTabs
-              value={currentTabIndex === -1 ? false : currentTabIndex}
-              onChange={handleChange}
-              centered={!downSM}
-              variant={downSM ? 'scrollable' : 'standard'}
-              scrollButtons={downSM ? 'auto' : false}
-              allowScrollButtonsMobile
-              aria-label={intl.formatMessage({ id: 'nav.mainSections' })}
-            >
-              {tabs.map((tab, index) => (
-                <AntTab
-                  wrapped={true}
-                  key={tab.path}
-                  label={intl.formatMessage({ id: tab.labelId })}
-                  onClick={() => {
-                    // клик на активный таб
-                    if (currentTabIndex === index) {
-                      navigate(tab.path, { replace: true, state: { refresh: Date.now() } });
-                    } else {
-                      navigate(tab.path);
-                    }
-                  }}
-                />
-              ))}
-            </AntTabs>
-            <Box sx={{ pt: 3 }}>
-              <Outlet />
-            </Box>
-          </MainCard>
-          {/*</MainCard>*/}
+    <div ref={shellRef} className="morpho-shell" onClick={handleShellClick}>
+      <AppShell
+        product="Morpho"
+        homeHref={homeHref}
+        nav={nav}
+        labels={{
+          menu: intl.formatMessage({ id: 'nav.openMenu' }),
+          closeMenu: intl.formatMessage({ id: 'nav.closeMenu' }),
+          nav: intl.formatMessage({ id: 'nav.siteLinks' }),
+          copied: intl.formatMessage({ id: 'common.copied' }),
+          copyFailed: intl.formatMessage({ id: 'common.addressCopyFailed' }),
+          copyAddress: (label) => intl.formatMessage({ id: 'common.copyAddressAria' }, { address: label })
+        }}
+        actions={
+          <>
+            <LanguageSwitcher />
+            <ConnectButtonCustom chainStatus="icon" />
+          </>
+        }
+        donate={donate}
+        socials={socialLinks}
+        footerLinks={footerLinks}
+      >
+        <Container id="main-content" data-ui="page" maxWidth="lg" sx={{ pt: 2, pb: 4 }}>
+          <Breadcrumbs card={false} sx={{ boxShadow: 'none' }} />
+          <Tabs
+            value={currentTabIndex === -1 ? false : currentTabIndex}
+            onChange={handleChange}
+            centered={!downSM}
+            variant={downSM ? 'scrollable' : 'standard'}
+            scrollButtons={downSM ? 'auto' : false}
+            allowScrollButtonsMobile
+            aria-label={intl.formatMessage({ id: 'nav.mainSections' })}
+            sx={{ width: 'fit-content', maxWidth: '100%', mx: 'auto' }}
+          >
+            {tabs.map((tab, index) => (
+              <SectionTab
+                key={tab.path}
+                label={intl.formatMessage({ id: tab.labelId })}
+                onClick={() => {
+                  if (currentTabIndex === index) {
+                    navigate(tab.path, { replace: true, state: { refresh: Date.now() } });
+                  } else {
+                    navigate(tab.path);
+                  }
+                }}
+              />
+            ))}
+          </Tabs>
+          <Box sx={{ pt: 3 }}>
+            <Outlet />
+          </Box>
         </Container>
-        {/* footer */}
-        <Footer />
-      </MainContentStyled>
-    </Box>
+      </AppShell>
+    </div>
   );
 }

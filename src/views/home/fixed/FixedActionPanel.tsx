@@ -65,9 +65,9 @@ export default function FixedActionPanel({ ctx }: { ctx: FixedMarketContext }) {
   const handleTabChange = (nextTab: FixedActionTab) => setParam('side', nextTab);
 
   return (
-    <Paper>
+    <Paper sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, marginBottom: 2 }}>
-        <Typography variant="h4" component="h2">
+        <Typography variant="overline" component="h2" color="text.secondary">
           <FormattedMessage id="fixed.actions.title" />
         </Typography>
         {tabs.length > 1 && (

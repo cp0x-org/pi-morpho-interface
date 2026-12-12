@@ -335,8 +335,10 @@ export default function FixedMarketDetailPage() {
           </Box>
         </Grid>
         <Grid size={{ xs: 12, md: 5 }} sx={{ order: { xs: 1, md: 2 } }}>
-          {/* The app bar is fixed over the top 80px of the page. */}
-          <Box ref={actionsRef} sx={{ display: 'flex', flexDirection: 'column', gap: 3, scrollMarginTop: '96px' }}>
+          <Box
+            ref={actionsRef}
+            sx={{ display: 'flex', flexDirection: 'column', gap: 3, scrollMarginTop: 'calc(var(--app-header-h, 64px) + 32px)' }}
+          >
             <FixedActionPanel ctx={ctx} />
           </Box>
         </Grid>

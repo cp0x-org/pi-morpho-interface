@@ -8,7 +8,6 @@ import Container from '@mui/material/Container';
 import Box from '@mui/material/Box';
 
 // project imports
-import { ThemeMode } from 'config';
 import MenuList from './MenuList';
 import useConfig from 'hooks/useConfig';
 
@@ -42,18 +41,16 @@ function ElevationScroll({ children, window }: ElevationScrollProps) {
 // ==============================|| HORIZONTAL MENU LIST ||============================== //
 
 export default function HorizontalBar() {
-  const { mode, container } = useConfig();
+  const { container } = useConfig();
 
   return (
     <ElevationScroll>
       <AppBar
         sx={{
-          bgcolor: mode === ThemeMode.DARK ? 'background.default' : 'background.paper',
+          bgcolor: 'background.default',
           width: '100%',
           height: 62,
           justifyContent: 'center',
-          borderTop: '1px solid',
-          borderColor: mode === ThemeMode.DARK ? 'background.paper' : 'grey.300',
           zIndex: 1098
         }}
       >

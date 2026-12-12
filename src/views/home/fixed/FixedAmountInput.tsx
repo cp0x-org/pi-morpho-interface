@@ -3,9 +3,8 @@ import { formatUnits, parseUnits } from 'viem';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import { Button, InputAdornment, TextField, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 
-import { CustomInput } from 'components/CustomInput';
+import { AmountTextField } from 'components/CustomInput';
 import { TokenIcon } from 'components/TokenIcon';
 import { formatAssetOutput, normalizePointAmount } from 'utils/formatters';
 
@@ -70,7 +69,6 @@ export default function FixedAmountInput({
   invalid,
   disabled
 }: FixedAmountInputProps) {
-  const theme = useTheme();
   const intl = useIntl();
   const [activePercent, setActivePercent] = useState<number | null>(null);
 
@@ -81,25 +79,41 @@ export default function FixedAmountInput({
         flexDirection: 'column',
         gap: 1,
         padding: '20px',
-        bgcolor: theme.palette.background.default,
-        borderRadius: '12px'
+        bgcolor: 'background.default',
+        borderRadius: 'var(--r-card)'
       }}
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>
         <Box>
-          <Typography variant="body2" fontWeight="bold">
+          <Typography variant="overline" color="text.secondary" component="div">
             {title}
           </Typography>
-          <Typography variant="body2">{label}</Typography>
+          <Typography variant="body2" color="text.secondary">{label}</Typography>
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <TokenIcon symbol={symbol} logoURI={logoURI} avatarProps={{ alt: '', sx: { width: 32, height: 32 } }} />
           <Typography fontWeight="bold">{symbol}</Typography>
         </Box>
       </Box>
-      <CustomInput
+      {/* The shared field shows the amount-full line below the input when the value overflows. */}
+      <AmountTextField
         type="text"
         fullWidth
+        sx={{
+          '--amount-input-font-size': 'clamp(18px, 4vw, 24px)',
+          '& .MuiInputBase-input': {
+            width: 'var(--amount-input-width)',
+            minWidth: 'min(14ch, 100%)',
+            maxWidth: '100%',
+            '@supports (field-sizing: content)': {
+              width: 'auto',
+              fieldSizing: 'content'
+            },
+            '&::placeholder': {
+              fontWeight: 400
+            }
+          }
+        }}
         value={value}
         onChange={(event) => {
           onChange(formatAssetOutput(event.target.value));
@@ -135,11 +149,6 @@ export default function FixedAmountInput({
                 setActivePercent(percent);
                 onPercentChange?.(percent);
               }}
-              sx={{
-                flex: 1,
-                bgcolor: activePercent === percent ? theme.palette.secondary.main : 'transparent',
-                color: activePercent === percent ? theme.palette.background.paper : 'inherit'
-              }}
             >
               {percent === 100 ? <FormattedMessage id="common.max" /> : `${percent}%`}
             </Button>
@@ -167,16 +176,14 @@ interface FixedRateInputProps {
 
 /** Key/value summary under a form (estimated APR, limits, LTV before → after…). */
 export function FixedDetailsList({ rows }: { rows: { label: string; value: string }[] }) {
-  const theme = useTheme();
   return (
     <Box
       component="dl"
       sx={{
         margin: 0,
         padding: '16px 20px',
-        border: '1px solid',
-        borderColor: theme.palette.grey[800],
-        borderRadius: '12px',
+        bgcolor: 'var(--surface3)',
+        borderRadius: 'var(--r-card)',
         display: 'grid',
         gridTemplateColumns: 'minmax(0, 1fr) auto',
         rowGap: 1,

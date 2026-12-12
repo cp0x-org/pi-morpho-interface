@@ -7,7 +7,6 @@ import Tooltip from '@mui/material/Tooltip';
 import Box from '@mui/material/Box';
 
 // project imports
-import { ThemeMode } from 'config';
 
 // assets
 import { IconArrowsMaximize, IconArrowsMinimize } from '@tabler/icons-react';
@@ -44,16 +43,10 @@ export default function FullScreen() {
           sx={{
             ...theme.typography.commonAvatar,
             ...theme.typography.mediumAvatar,
-            border: '1px solid',
-            borderColor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'primary.light',
-            bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'primary.light',
-            color: 'primary.dark',
-            transition: 'all .2s ease-in-out',
-            '&[aria-controls="menu-list-grow"],&:hover': {
-              borderColor: 'primary.main',
-              bgcolor: 'primary.main',
-              color: 'primary.light'
-            }
+            bgcolor: 'var(--surface2)',
+            color: 'var(--ink2)',
+            '&:hover': { bgcolor: 'var(--menu-hover)' },
+            '&[aria-controls="menu-list-grow"]': { bgcolor: 'var(--accent-bg)', color: 'var(--ink)' }
           }}
           aria-controls={open ? 'menu-list-grow' : undefined}
           aria-haspopup="true"

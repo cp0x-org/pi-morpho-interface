@@ -19,7 +19,6 @@ import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 
 // project imports
-import { ThemeMode } from 'config';
 import MainCard from 'ui-component/cards/MainCard';
 import Transitions from 'ui-component/extended/Transitions';
 import NotificationList from './NotificationList';
@@ -92,13 +91,10 @@ export default function NotificationSection() {
           sx={{
             ...theme.typography.commonAvatar,
             ...theme.typography.mediumAvatar,
-            transition: 'all .2s ease-in-out',
-            bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'secondary.light',
-            color: theme.palette.mode === ThemeMode.DARK ? 'warning.dark' : 'secondary.dark',
-            '&[aria-controls="menu-list-grow"],&:hover': {
-              bgcolor: theme.palette.mode === ThemeMode.DARK ? 'warning.dark' : 'secondary.dark',
-              color: theme.palette.mode === ThemeMode.DARK ? 'grey.800' : 'secondary.light'
-            }
+            bgcolor: 'var(--surface2)',
+            color: 'var(--ink2)',
+            '&:hover': { bgcolor: 'var(--menu-hover)' },
+            '&[aria-controls="menu-list-grow"]': { bgcolor: 'var(--accent-bg)', color: 'var(--ink)' }
           }}
           ref={anchorRef}
           aria-controls={open ? 'menu-list-grow' : undefined}

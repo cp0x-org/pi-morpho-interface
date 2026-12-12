@@ -24,12 +24,9 @@ interface avatarProps extends AvatarProps {
 }
 
 export default function Avatar({ className, color, outline, size, sx, ...others }: avatarProps) {
-  const colorSX = color && !outline && { color: 'background.paper', bgcolor: `${color}.main` };
-  const outlineSX = outline && {
-    color: color ? `${color}.main` : `primary.main`,
-    bgcolor: 'background.paper',
-    border: '2px solid',
-    borderColor: color ? `${color}.main` : `primary.main`
+  const colorSX = (color || outline) && {
+    color: color && color !== 'primary' ? `${color}.main` : 'text.secondary',
+    bgcolor: outline ? 'var(--surface1)' : 'var(--surface3)'
   };
   let sizeSX = {};
 
@@ -56,5 +53,5 @@ export default function Avatar({ className, color, outline, size, sx, ...others 
       sizeSX = {};
   }
 
-  return <MuiAvatar sx={{ ...colorSX, ...outlineSX, ...sizeSX, ...sx }} {...others} />;
+  return <MuiAvatar sx={{ ...colorSX, ...sizeSX, ...sx }} {...others} />;
 }

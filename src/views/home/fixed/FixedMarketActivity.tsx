@@ -159,11 +159,11 @@ export default function FixedMarketActivity({ ctx }: { ctx: FixedMarketContext }
   };
 
   return (
-    <Paper>
-      <Typography variant="h4" component="h2" gutterBottom>
+    <Paper sx={{ overflow: 'hidden' }}>
+      <Typography variant="overline" component="h2" color="text.secondary" sx={{ px: 2, pt: 2, pb: 1 }}>
         <FormattedMessage id="fixed.activity.title" />
       </Typography>
-      <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+      <Box sx={{ px: 2, mb: 1 }}>
         <Tabs
           value={tab}
           onChange={(event, value: number) => {

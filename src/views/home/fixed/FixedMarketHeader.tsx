@@ -2,12 +2,12 @@ import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
 import { Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 
 import { ChainIcon } from 'components/ChainIcon';
 import { TokenIcon } from 'components/TokenIcon';
 import { useCopyToClipboard } from 'hooks/useCopyToClipboard';
+import { fitValueFontSize } from 'utils/fitValue';
 import { shortenAddress } from 'utils/formatters';
 import { formatMaturity, formatWadPercent, outstandingLoans, SECONDS_PER_YEAR } from 'utils/midnight';
 import { formatTokenDisplay } from './FixedAmountInput';
@@ -24,7 +24,6 @@ interface FixedMarketHeaderProps {
 // ==============================|| FIXED-RATE MARKET HEADER ||============================== //
 
 export default function FixedMarketHeader({ ctx, bestLendApy, bestBorrowApy }: FixedMarketHeaderProps) {
-  const theme = useTheme();
   const intl = useIntl();
   const { copySuccessMsg, copyToClipboard } = useCopyToClipboard();
   const { loan, collateral, market, sdkMarket, state } = ctx;
@@ -51,7 +50,7 @@ export default function FixedMarketHeader({ ctx, bestLendApy, bestBorrowApy }: F
   const renderCopyButton = (ariaLabel: string, text: string) => (
     <Tooltip title={copyTitle} placement="top">
       <IconButton aria-label={ariaLabel} onClick={() => copyToClipboard(text)} sx={{ padding: '3px' }}>
-        <ContentCopyIcon sx={{ fontSize: '16px', color: theme.palette.grey[500] }} />
+        <ContentCopyIcon sx={{ fontSize: '16px', color: 'text.secondary' }} />
       </IconButton>
     </Tooltip>
   );
@@ -84,7 +83,7 @@ export default function FixedMarketHeader({ ctx, bestLendApy, bestBorrowApy }: F
                   intl.formatMessage({ id: 'market.copyLoanAria' }, { symbol: loan.symbol, address: loan.token }),
                   loan.token
                 )}
-                <Typography variant="h3" component="span" aria-hidden="true" sx={{ mx: 1, color: theme.palette.grey[500] }}>
+                <Typography variant="h3" component="span" aria-hidden="true" sx={{ mx: 1, color: 'text.secondary' }}>
                   /
                 </Typography>
                 <Typography variant="h3" component="span">
@@ -112,7 +111,7 @@ export default function FixedMarketHeader({ ctx, bestLendApy, bestBorrowApy }: F
               </Box>
             </Box>
             <Box>
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="overline" component="p" color="text.secondary">
                 <FormattedMessage id="fixed.header.maturity" />
               </Typography>
               <Typography variant="h4" component="p">
@@ -127,18 +126,25 @@ export default function FixedMarketHeader({ ctx, bestLendApy, bestBorrowApy }: F
 
         <Grid size={{ xs: 12, md: 7 }}>
           <Grid container spacing={2}>
-            {stats.map((stat) => (
-              <Grid key={stat.labelId} size={{ xs: 6, sm: 4 }}>
-                <Stack spacing={0.5}>
-                  <Typography variant="h4" component="p">
-                    {stat.value}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: theme.palette.grey[500] }}>
-                    <FormattedMessage id={stat.labelId} />
-                  </Typography>
-                </Stack>
-              </Grid>
-            ))}
+            {stats.map((stat) => {
+              const [amount] = stat.value.split(' ', 1);
+
+              return (
+                <Grid key={stat.labelId} size={{ xs: 6, sm: 4 }} sx={{ containerType: 'inline-size' }}>
+                  <Stack spacing={0.5}>
+                    <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(stat.value) }}>
+                      <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                        {amount}
+                      </Box>
+                      {stat.value.slice(amount.length)}
+                    </Typography>
+                    <Typography variant="overline" component="p" color="text.secondary">
+                      <FormattedMessage id={stat.labelId} />
+                    </Typography>
+                  </Stack>
+                </Grid>
+              );
+            })}
           </Grid>
         </Grid>
       </Grid>

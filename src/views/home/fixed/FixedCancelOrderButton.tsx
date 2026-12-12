@@ -48,6 +48,7 @@ export default function FixedCancelOrderButton({ order, onCancelled }: FixedCanc
         size="small"
         onClick={handleClick}
         disabled={tx.isRunning}
+        sx={{ '&.Mui-disabled': { bgcolor: 'var(--accent-bg)', color: 'var(--ink)' } }}
         startIcon={tx.isRunning ? <CircularProgress size={14} color="inherit" aria-hidden="true" /> : undefined}
         aria-label={intl.formatMessage(
           { id: 'fixed.orders.cancelAria' },

@@ -43,8 +43,8 @@ function CustomNotistack({ id, message }: { id: SnackbarKey; message: SnackbarMe
   return (
     <SnackbarBox>
       <Card sx={{ width: '100%' }}>
-        <CardActions sx={{ padding: '8px 8px 8px 16px', justifyContent: 'space-between', bgcolor: 'warning.light' }}>
-          <Typography variant="subtitle2" sx={{ color: 'common.black' }}>
+        <CardActions sx={{ padding: '8px 8px 8px 16px', justifyContent: 'space-between', bgcolor: 'var(--amber-bg)' }}>
+          <Typography variant="subtitle2" sx={{ color: 'var(--amber)' }}>
             {message}
           </Typography>
           <Box sx={{ marginLeft: 'auto' }}>
@@ -54,19 +54,19 @@ function CustomNotistack({ id, message }: { id: SnackbarKey; message: SnackbarMe
                 p: 1,
                 transition: 'all .2s',
                 transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                color: 'common.black'
+                color: 'var(--amber)'
               }}
               onClick={handleExpandClick}
             >
               <KeyboardArrowDownOutlinedIcon />
             </IconButton>
-            <IconButton sx={{ p: 1, transition: 'all .2s', color: 'common.black' }} onClick={handleDismiss}>
+            <IconButton sx={{ p: 1, color: 'var(--amber)' }} onClick={handleDismiss}>
               <CloseOutlinedIcon />
             </IconButton>
           </Box>
         </CardActions>
         <Collapse in={expanded} timeout="auto" unmountOnExit>
-          <Paper sx={{ padding: 2, borderTopLeftRadius: 0, borderTopRightRadius: 0, bgcolor: 'warning.lighter' }}>
+          <Paper sx={{ p: 2, borderTopLeftRadius: 0, borderTopRightRadius: 0, bgcolor: 'var(--surface3)', boxShadow: 'none' }}>
             <Typography gutterBottom>PDF ready</Typography>
             <Button size="small" startIcon={<CheckCircleIcon sx={{ fontSize: 16 }} />} sx={{ '&:hover': { bgcolor: 'transparent' } }}>
               Download now

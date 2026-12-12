@@ -1,7 +1,6 @@
 import { ReactNode } from 'react';
 
 // material-ui
-import { alpha, useTheme } from '@mui/material/styles';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -14,25 +13,19 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import Box from '@mui/material/Box';
 
-// project imports
-import { ThemeMode } from 'config';
-
 // assets
 import { IconBrandTelegram, IconBuildingStore, IconMailbox, IconPhoto } from '@tabler/icons-react';
 import User1 from 'assets/images/users/user-round.svg';
 
 function ListItemWrapper({ children }: { children: ReactNode }) {
-  const theme = useTheme();
-
   return (
     <Box
       sx={{
         p: 2,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
+        borderRadius: 'var(--r-control)',
         cursor: 'pointer',
         '&:hover': {
-          bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.900' : alpha(theme.palette.grey[200], 0.3)
+          bgcolor: 'var(--menu-hover)'
         }
       }}
     >
@@ -44,7 +37,6 @@ function ListItemWrapper({ children }: { children: ReactNode }) {
 // ==============================|| NOTIFICATION LIST ITEM ||============================== //
 
 export default function NotificationList() {
-  const theme = useTheme();
   const containerSX = { pl: 7 };
 
   return (
@@ -85,8 +77,8 @@ export default function NotificationList() {
           <ListItemAvatar>
             <Avatar
               sx={{
-                color: 'success.dark',
-                bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'success.light'
+                color: 'var(--green)',
+                bgcolor: 'var(--green-bg)'
               }}
             >
               <IconBuildingStore stroke={1.5} size="20px" />
@@ -112,8 +104,8 @@ export default function NotificationList() {
           <ListItemAvatar>
             <Avatar
               sx={{
-                color: 'primary.dark',
-                bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'primary.light'
+                color: 'var(--ink2)',
+                bgcolor: 'var(--surface3)'
               }}
             >
               <IconMailbox stroke={1.5} size="20px" />
@@ -150,7 +142,7 @@ export default function NotificationList() {
               21 Jan 2020
             </Typography>
           </Typography>
-          <Card sx={{ bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'secondary.light' }}>
+          <Card sx={{ bgcolor: 'var(--surface3)', boxShadow: 'none' }}>
             <Stack direction="row" spacing={2} sx={{ p: 2.5 }}>
               <IconPhoto stroke={1.5} size="20px" />
               <Typography variant="subtitle1">demo.jpg</Typography>

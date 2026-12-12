@@ -232,7 +232,7 @@ export default function EarnPage() {
       </Box>
       {morphoVaultPositions.length > 0 && (
         <Box sx={{ marginBottom: 4 }}>
-          <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 1 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 1 }}>
             <FormattedMessage id="common.yourPositions" />
           </Typography>
           <TableContainer component={Paper} sx={{ marginBottom: 2 }}>
@@ -323,7 +323,7 @@ export default function EarnPage() {
         </Box>
       )}
 
-      <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 3 }}>
+      <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 3 }}>
         <FormattedMessage id="earn.availableVaults" />
       </Typography>
       {partialError && (
@@ -431,7 +431,6 @@ export default function EarnPage() {
                     direction={sortField === 'chain' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('chain')}
                     IconComponent={sortField === 'chain' ? undefined : UnfoldMore}
-                    sx={{ '.MuiTableSortLabel-icon': { opacity: 1, visibility: 'visible' } }}
                   >
                     <FormattedMessage id="table.network" />
                   </TableSortLabel>
@@ -444,12 +443,6 @@ export default function EarnPage() {
                     direction={sortField === 'name' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('name')}
                     IconComponent={sortField === 'name' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.name" />
                   </TableSortLabel>
@@ -476,12 +469,6 @@ export default function EarnPage() {
                     direction={sortField === 'apy' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('apy')}
                     IconComponent={sortField === 'apy' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.apy" />
                   </TableSortLabel>
@@ -494,12 +481,6 @@ export default function EarnPage() {
                     direction={sortField === 'totalAssetsUsd' ? sortOrder : 'asc'}
                     onClick={() => handleRequestSort('totalAssetsUsd')}
                     IconComponent={sortField === 'apy' ? undefined : UnfoldMore}
-                    sx={{
-                      '.MuiTableSortLabel-icon': {
-                        opacity: 1,
-                        visibility: 'visible'
-                      }
-                    }}
                   >
                     <FormattedMessage id="table.totalDepositsUsd" />
                   </TableSortLabel>

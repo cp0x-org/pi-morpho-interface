@@ -12,8 +12,6 @@ export const VaultVersionChip: React.FC<{ version?: VaultVersion }> = ({ version
         label={intl.formatMessage({ id: version === 'v2' ? 'vault.v2Badge' : 'vault.v1Badge' })}
         size="small"
         variant="outlined"
-        color={version === 'v2' ? 'primary' : 'default'}
-        sx={{ height: 20, fontSize: 11 }}
       />
     </Tooltip>
   );

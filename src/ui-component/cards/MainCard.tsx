@@ -7,10 +7,6 @@ import CardHeader, { CardHeaderProps } from '@mui/material/CardHeader';
 import Divider from '@mui/material/Divider';
 import Typography from '@mui/material/Typography';
 
-// project imports
-import { ThemeMode } from 'config';
-import useConfig from 'hooks/useConfig';
-
 // constant
 const headerStyle = {
   '& .MuiCardHeader-action': { mr: 0 }
@@ -53,20 +49,13 @@ export default function MainCard({
   ref,
   ...others
 }: MainCardProps) {
-  const { mode } = useConfig();
-  const defaultShadow = mode === ThemeMode.DARK ? '0 2px 14px 0 rgb(33 150 243 / 10%)' : '0 2px 14px 0 rgb(32 40 45 / 8%)';
-
   return (
     <Card
       ref={ref}
       {...others}
       sx={(theme) => ({
-        border: border ? '1px solid' : 'none',
-        borderColor: 'divider',
-        ':hover': {
-          boxShadow: boxShadow ? shadow || defaultShadow : 'inherit'
-        },
-        backgroundColor: 'primary.secondary.main',
+        ...(border && { bgcolor: 'var(--surface3)' }),
+        ...(boxShadow && { ':hover': { boxShadow: shadow || 'var(--sh-card)' } }),
         ...(typeof sx === 'function' ? sx(theme) : sx || {})
       })}
     >

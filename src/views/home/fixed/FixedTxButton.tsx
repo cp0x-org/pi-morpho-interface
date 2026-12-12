@@ -55,7 +55,7 @@ export default function FixedTxButton({ ctx, tx, steps, actionLabel, successMess
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {steps.length > 1 && (
-        <Box component="ol" aria-label={intl.formatMessage({ id: 'fixed.tx.stepsAria' })} sx={{ margin: 0, paddingLeft: 3 }}>
+        <Box component="ol" aria-label={intl.formatMessage({ id: 'fixed.tx.stepsAria' })} sx={{ display: 'grid', gap: 0.5, m: 0, p: 0 }}>
           {steps.map((step) => {
             const isDone = tx.completedSteps.includes(step.key);
             const isCurrent = tx.currentStep === step.key;
@@ -67,6 +67,12 @@ export default function FixedTxButton({ ctx, tx, steps, actionLabel, successMess
                 color={isDone ? 'success.main' : isCurrent ? 'text.primary' : 'text.secondary'}
                 fontWeight={isCurrent ? 'bold' : undefined}
                 aria-current={isCurrent ? 'step' : undefined}
+                sx={{
+                  px: 1.5,
+                  py: 0.75,
+                  borderRadius: 'var(--r-chip)',
+                  bgcolor: isCurrent ? 'var(--accent-bg)' : isDone ? 'var(--green-bg)' : 'var(--surface3)'
+                }}
               >
                 <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
                   {step.label}
@@ -92,7 +98,7 @@ export default function FixedTxButton({ ctx, tx, steps, actionLabel, successMess
           </Typography>
         )}
         {txLink && (
-          <Link href={txLink} target="_blank" rel="noopener noreferrer" variant="body2">
+          <Link href={txLink} target="_blank" rel="noopener noreferrer" variant="body2" sx={{ color: 'text.secondary', textDecoration: 'underline' }}>
             <FormattedMessage id="fixed.tx.viewOnExplorer" />
           </Link>
         )}
@@ -109,7 +115,7 @@ export default function FixedTxButton({ ctx, tx, steps, actionLabel, successMess
         color="primary"
         onClick={handleClick}
         disabled={disabled || tx.isRunning || steps.length === 0}
-        sx={{ height: '58px', width: '100%', fontFamily: 'Roboto, Arial, sans-serif', fontSize: '18px', fontWeight: 700 }}
+        sx={{ width: '100%' }}
       >
         {tx.isRunning && tx.phase ? intl.formatMessage({ id: `fixed.tx.${tx.phase}` }) : actionLabel}
       </Button>

@@ -1,6 +1,6 @@
 import { useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Box, Button, CircularProgress, Collapse, Link, Paper, Tab, Tabs, Tooltip, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Collapse, Link, Paper, Tab, Tabs, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { FormattedMessage, useIntl } from 'react-intl';
 import { Link as RouterLink } from 'react-router-dom';
@@ -63,14 +63,14 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
         </span>
       </Tooltip>
       <Collapse in={expanded} unmountOnExit>
-        <Paper id="market-advanced-information" variant="outlined" sx={{ mt: 1, p: { xs: 1.5, sm: 2 } }}>
+        <Paper id="market-advanced-information" sx={{ mt: 1, p: { xs: 1.5, sm: 2 } }}>
           <Tabs
             value={tab}
             onChange={(_, value: number) => setTab(value)}
             variant="scrollable"
             scrollButtons="auto"
             aria-label={intl.formatMessage({ id: 'market.advanced.tabsLabel' })}
-            sx={{ borderBottom: 1, borderColor: 'divider', mb: 2 }}
+            sx={{ mb: 2 }}
           >
             <Tab label={intl.formatMessage({ id: 'market.advanced.vaultExposure' })} id="market-advanced-tab-0" aria-controls="market-advanced-tabpanel-0" />
             <Tab label={intl.formatMessage({ id: 'market.advanced.borrowerPositions' })} id="market-advanced-tab-1" aria-controls="market-advanced-tabpanel-1" />
@@ -318,11 +318,28 @@ function LiquidationRiskChart({ points, market, oraclePrice }: { points: Liquida
   if (xTicks[xTicks.length - 1] !== displayRangePct) xTicks.push(displayRangePct);
   return (
     <Box sx={{ width: '100%', overflowX: 'auto' }}>
-      {hasFullRange && <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 1 }}>
-        <Button size="small" variant={!fullRange ? 'contained' : 'outlined'} onClick={() => setFullRange(false)}><FormattedMessage id="market.advanced.defaultRiskRange" /></Button>
-        <Button size="small" variant={fullRange ? 'contained' : 'outlined'} onClick={() => setFullRange(true)}><FormattedMessage id="market.advanced.fullRiskRange" /></Button>
-      </Box>}
-      <Box component="svg" role="img" aria-label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} viewBox="0 0 780 306" sx={{ display: 'block', width: '100%', minWidth: 440, height: 'auto', fontFamily: 'inherit', color: 'primary.main' }}>
+      {hasFullRange && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            color="secondary"
+            value={fullRange}
+            onChange={(_, value: boolean | null) => {
+              if (value !== null) setFullRange(value);
+            }}
+            aria-label={intl.formatMessage({ id: 'market.advanced.oraclePriceMove' })}
+          >
+            <ToggleButton value={false} sx={{ px: 3 }}>
+              <FormattedMessage id="market.advanced.defaultRiskRange" />
+            </ToggleButton>
+            <ToggleButton value={true} sx={{ px: 3 }}>
+              <FormattedMessage id="market.advanced.fullRiskRange" />
+            </ToggleButton>
+          </ToggleButtonGroup>
+        </Box>
+      )}
+      <Box component="svg" role="img" aria-label={intl.formatMessage({ id: 'market.advanced.liquidationRisk' })} viewBox="0 0 780 306" sx={{ display: 'block', width: '100%', minWidth: 440, height: 'auto', fontFamily: 'inherit', color: 'text.primary' }}>
         {[0, 0.25, 0.5, 0.75, 1].map((fraction) => {
           const value = maxDebt * fraction;
           const yy = y(value);

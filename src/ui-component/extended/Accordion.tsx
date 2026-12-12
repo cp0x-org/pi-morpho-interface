@@ -53,7 +53,7 @@ export default function Accordion({ data, defaultExpandedId = null, expandIcon, 
           >
             <MuiAccordionSummary
               expandIcon={expandIcon || expandIcon === false ? expandIcon : <ExpandMoreIcon />}
-              sx={{ color: 'grey.600', fontWeight: 500 }}
+              sx={{ color: 'text.secondary', fontWeight: 500 }}
             >
               {item.title}
             </MuiAccordionSummary>

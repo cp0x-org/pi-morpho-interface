@@ -2,11 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
 import Grid from '@mui/material/Grid';
-import { Alert, Button, Card, Dialog, DialogContent, DialogTitle, Divider, IconButton, Paper, Stack, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Alert, Button, Card, Dialog, DialogContent, DialogTitle, IconButton, Paper, Stack, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 
 import { useMidnightPositionPerformance } from 'hooks/midnight/useMidnightUserPositions';
+import { fitValueFontSize } from 'utils/fitValue';
 import {
   computeLtv,
   computeMaxDebt,
@@ -43,24 +43,18 @@ interface PositionItem {
  * order form, collateral opens its form in a dialog.
  */
 export default function FixedPositionCard({ ctx }: { ctx: FixedMarketContext }) {
-  const theme = useTheme();
   const intl = useIntl();
   const { position, loan, collateral, market } = ctx;
   const performance = useMidnightPositionPerformance(ctx.marketId, ctx.user);
   const [dialog, setDialog] = useState<PositionDialog | null>(null);
 
-  const cardSx = {
-    ...theme.applyStyles('dark', { bgcolor: 'background.default', border: 'none', borderRadius: '12px', padding: '20px' })
-  };
-
   if (!ctx.user || !position) {
     return (
-      <Paper>
-        <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '16px' }}>
+      <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+        <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
           <FormattedMessage id="common.yourPosition" />
         </Typography>
-        <Divider sx={{ mb: 2 }} />
-        <Typography variant="body1" role="status" sx={{ color: theme.palette.grey[500] }}>
+        <Typography variant="body1" role="status" sx={{ color: 'text.secondary' }}>
           <FormattedMessage id={ctx.user ? 'fixed.position.loading' : 'market.connectWallet'} />
         </Typography>
       </Paper>
@@ -72,12 +66,11 @@ export default function FixedPositionCard({ ctx }: { ctx: FixedMarketContext }) 
   const onlyOrderCollateral = faceValue === 0n && position.debt === 0n && ctx.openOrders.some((order) => getOrderKind(order) === 'borrow');
   if (onlyOrderCollateral || (faceValue === 0n && position.debt === 0n && collateral.positionAmount === 0n)) {
     return (
-      <Paper>
-        <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '16px' }}>
+      <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+        <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
           <FormattedMessage id="common.yourPosition" />
         </Typography>
-        <Divider sx={{ mb: 2 }} />
-        <Typography variant="body1" role="status" sx={{ color: theme.palette.grey[500] }}>
+        <Typography variant="body1" role="status" sx={{ color: 'text.secondary' }}>
           {onlyOrderCollateral && collateral.positionAmount > 0n ? (
             <FormattedMessage
               id="fixed.position.orderCollateral"
@@ -114,7 +107,7 @@ export default function FixedPositionCard({ ctx }: { ctx: FixedMarketContext }) 
       values: { symbol: collateral.symbol },
       value: formatTokenDisplay(collateral.positionAmount, collateral.decimals, collateral.symbol),
       actions: (
-        <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {!ctx.isMatured && (
             <Button
               size="small"
@@ -167,8 +160,8 @@ export default function FixedPositionCard({ ctx }: { ctx: FixedMarketContext }) 
   const closeDialog = () => setDialog(null);
 
   return (
-    <Paper>
-      <Typography variant="h4" component="h2" gutterBottom sx={{ marginBottom: '24px' }}>
+    <Paper sx={{ p: { xs: 2, sm: 2.5 } }}>
+      <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 2 }}>
         <FormattedMessage id="common.yourPosition" />
       </Typography>
 
@@ -189,23 +182,30 @@ export default function FixedPositionCard({ ctx }: { ctx: FixedMarketContext }) 
       )}
 
       <Grid container spacing={2}>
-        {items.map((item, index) => (
-          <Grid key={`${item.labelId}-${index}`} size={{ xs: 12, sm: 6 }}>
-            <Card sx={cardSx}>
-              <Stack spacing={'12px'}>
-                <Typography variant="h5" component="div" sx={{ fontWeight: 400, color: theme.palette.grey[500] }}>
-                  <FormattedMessage id={item.labelId} values={item.values} />
-                </Typography>
-                <Box>
-                  <Typography variant="h4" component="p">
-                    {item.value}
+        {items.map((item, index) => {
+          const [firstWord] = item.value.split(' ', 1);
+
+          return (
+            <Grid key={`${item.labelId}-${index}`} size={{ xs: 12, sm: 6 }}>
+              <Card sx={{ bgcolor: 'background.default', p: 2, boxShadow: 'none', height: '100%', overflow: 'visible' }}>
+                <Stack spacing={'12px'} sx={{ containerType: 'inline-size' }}>
+                  <Typography variant="overline" component="div" color="text.secondary">
+                    <FormattedMessage id={item.labelId} values={item.values} />
                   </Typography>
-                </Box>
-                {item.actions}
-              </Stack>
-            </Card>
-          </Grid>
-        ))}
+                  <Box>
+                    <Typography variant="h2" component="p" sx={{ fontSize: fitValueFontSize(item.value) }}>
+                      <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                        {firstWord}
+                      </Box>
+                      {item.value.slice(firstWord.length)}
+                    </Typography>
+                  </Box>
+                  {item.actions}
+                </Stack>
+              </Card>
+            </Grid>
+          );
+        })}
       </Grid>
 
       {actions.length > 0 && (

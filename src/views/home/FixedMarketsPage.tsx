@@ -284,7 +284,6 @@ export default function FixedMarketsPage() {
             direction={sortField === field ? sortOrder : 'asc'}
             onClick={() => handleRequestSort(field)}
             IconComponent={sortField === field ? undefined : UnfoldMore}
-            sx={{ '.MuiTableSortLabel-icon': { opacity: 1, visibility: 'visible' } }}
           >
             {label}
           </TableSortLabel>
@@ -313,7 +312,7 @@ export default function FixedMarketsPage() {
 
       {userAddress && positions.length > 0 && (
         <Box sx={{ marginBottom: 4 }}>
-          <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 1 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 1 }}>
             <FormattedMessage id="fixed.positions.title" />
           </Typography>
           <FixedPositionsTable positions={positions} getToken={getToken} nowSec={nowSec} />
@@ -322,7 +321,7 @@ export default function FixedMarketsPage() {
 
       {userAddress && openOrders.length > 0 && (
         <Box sx={{ marginBottom: 4 }}>
-          <Typography variant="h3" component="h2" gutterBottom sx={{ marginBottom: 1 }}>
+          <Typography variant="overline" component="h2" color="text.secondary" sx={{ mb: 1 }}>
             <FormattedMessage id="fixed.orders.title" />
           </Typography>
           <FixedOrdersTable
@@ -336,7 +335,7 @@ export default function FixedMarketsPage() {
       )}
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 2, marginBottom: 3 }}>
-        <Typography variant="h3" component="h2">
+        <Typography variant="overline" component="h2" color="text.secondary">
           <FormattedMessage id="fixed.list.subtitle" />
         </Typography>
         <ToggleButtonGroup
@@ -359,20 +358,20 @@ export default function FixedMarketsPage() {
       <Grid container spacing={2} sx={{ marginBottom: 3 }}>
         <Grid size={{ xs: 6, sm: 3 }}>
           <Stack spacing={0.5}>
-            <Typography variant="h4" component="p">
+            <Typography variant="h2" component="p" sx={{ overflowWrap: 'anywhere' }}>
               {marketsQuery.isLoading ? '-' : `$${formatShortUSDS(totalOutstandingUsd)}`}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="overline" component="p" color="text.secondary">
               <FormattedMessage id="fixed.list.statOutstanding" />
             </Typography>
           </Stack>
         </Grid>
         <Grid size={{ xs: 6, sm: 3 }}>
           <Stack spacing={0.5}>
-            <Typography variant="h4" component="p">
+            <Typography variant="h2" component="p" sx={{ overflowWrap: 'anywhere' }}>
               {marketsQuery.isLoading ? '-' : visibleRows.length}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="overline" component="p" color="text.secondary">
               <FormattedMessage id="fixed.list.statMarkets" />
             </Typography>
           </Stack>

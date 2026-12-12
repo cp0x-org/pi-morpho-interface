@@ -27,7 +27,6 @@ import { FormattedMessage } from 'react-intl';
 
 // project imports
 import UpgradePlanCard from './UpgradePlanCard';
-import { ThemeMode } from 'config';
 import MainCard from 'ui-component/cards/MainCard';
 import Transitions from 'ui-component/extended/Transitions';
 import useAuth from 'hooks/useAuth';
@@ -35,13 +34,11 @@ import useAuth from 'hooks/useAuth';
 // assets
 import User1 from 'assets/images/users/user-round.svg';
 import { IconLogout, IconSearch, IconSettings, IconUser } from '@tabler/icons-react';
-import useConfig from 'hooks/useConfig';
 
 // ==============================|| PROFILE MENU ||============================== //
 
 export default function ProfileSection() {
   const theme = useTheme();
-  const { mode, borderRadius } = useConfig();
 
   const [sdm, setSdm] = useState(true);
   const [value, setValue] = useState('');
@@ -89,7 +86,7 @@ export default function ProfileSection() {
           ml: 2,
           height: '48px',
           alignItems: 'center',
-          borderRadius: '27px',
+          borderRadius: 'var(--r-pill)',
           '& .MuiChip-label': {
             lineHeight: 0
           }
@@ -177,7 +174,7 @@ export default function ProfileSection() {
                     >
                       <UpgradePlanCard />
                       <Divider />
-                      <Card sx={{ bgcolor: mode === ThemeMode.DARK ? 'dark.800' : 'primary.light', my: 2 }}>
+                      <Card sx={{ bgcolor: 'var(--surface3)', boxShadow: 'none', my: 2 }}>
                         <CardContent>
                           <Grid container spacing={3} direction="column">
                             <Grid>
@@ -221,11 +218,11 @@ export default function ProfileSection() {
                           width: '100%',
                           maxWidth: 350,
                           minWidth: 300,
-                          borderRadius: `${borderRadius}px`,
+                          borderRadius: 'var(--r-control)',
                           '& .MuiListItemButton-root': { mt: 0.5 }
                         }}
                       >
-                        <ListItemButton sx={{ borderRadius: `${borderRadius}px` }}>
+                        <ListItemButton sx={{ borderRadius: 'var(--r-control)' }}>
                           <ListItemIcon>
                             <IconSettings stroke={1.5} size="20px" />
                           </ListItemIcon>
@@ -237,7 +234,7 @@ export default function ProfileSection() {
                             }
                           />
                         </ListItemButton>
-                        <ListItemButton sx={{ borderRadius: `${borderRadius}px` }}>
+                        <ListItemButton sx={{ borderRadius: 'var(--r-control)' }}>
                           <ListItemIcon>
                             <IconUser stroke={1.5} size="20px" />
                           </ListItemIcon>
@@ -262,7 +259,7 @@ export default function ProfileSection() {
                             }
                           />
                         </ListItemButton>
-                        <ListItemButton sx={{ borderRadius: `${borderRadius}px` }} onClick={handleLogout}>
+                        <ListItemButton sx={{ borderRadius: 'var(--r-control)' }} onClick={handleLogout}>
                           <ListItemIcon>
                             <IconLogout stroke={1.5} size="20px" />
                           </ListItemIcon>

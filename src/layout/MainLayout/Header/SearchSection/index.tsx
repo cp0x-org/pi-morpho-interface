@@ -14,7 +14,6 @@ import Box from '@mui/material/Box';
 import PopupState, { bindPopper, bindToggle } from 'material-ui-popup-state';
 
 // project imports
-import { ThemeMode } from 'config';
 import Transitions from 'ui-component/extended/Transitions';
 
 // assets
@@ -34,12 +33,9 @@ function HeaderAvatar({ children, ref, ...others }: HeaderAvatarProps) {
       sx={{
         ...theme.typography.commonAvatar,
         ...theme.typography.mediumAvatar,
-        bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'secondary.light',
-        color: theme.palette.mode === ThemeMode.DARK ? 'secondary.main' : 'secondary.dark',
-        '&:hover': {
-          bgcolor: theme.palette.mode === ThemeMode.DARK ? 'secondary.main' : 'secondary.dark',
-          color: theme.palette.mode === ThemeMode.DARK ? 'secondary.light' : 'secondary.light'
-        }
+        bgcolor: 'var(--surface2)',
+        color: 'var(--ink2)',
+        '&:hover': { bgcolor: 'var(--menu-hover)' }
       }}
       {...others}
     >
@@ -81,12 +77,9 @@ function MobileSearch({ value, setValue, popupState }: Props) {
               sx={{
                 ...theme.typography.commonAvatar,
                 ...theme.typography.mediumAvatar,
-                bgcolor: theme.palette.mode === ThemeMode.DARK ? 'dark.main' : 'orange.light',
-                color: 'orange.dark',
-                '&:hover': {
-                  bgcolor: 'orange.dark',
-                  color: 'orange.light'
-                }
+                bgcolor: 'var(--surface2)',
+                color: 'var(--ink2)',
+                '&:hover': { bgcolor: 'var(--menu-hover)' }
               }}
               {...bindToggle(popupState)}
             >

@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 
 // material-ui
-import { Box, Button, ClickAwayListener, Grow, Paper, Popper, MenuItem, MenuList, Typography, useTheme, Theme } from '@mui/material';
+import { Box, Button, ClickAwayListener, Grow, Paper, Popper, MenuItem, MenuList, Typography } from '@mui/material';
 import { IconChevronDown } from '@tabler/icons-react';
 
 // types
@@ -18,22 +18,7 @@ interface DropdownMenuProps {
   items: DropdownItem[];
 }
 
-// Menu button styling as an object for reuse
-const menuButtonStyle = (theme: Theme) => ({
-  color: theme.palette.text.primary,
-  fontWeight: 500,
-  fontSize: '15px',
-  textTransform: 'none',
-  padding: '6px 16px',
-  borderRadius: '8px',
-  '&:hover': {
-    backgroundColor: theme.palette.primary.light,
-    color: theme.palette.primary.main
-  }
-});
-
 const DropdownMenu = ({ title, items }: DropdownMenuProps) => {
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
 
@@ -56,7 +41,7 @@ const DropdownMenu = ({ title, items }: DropdownMenuProps) => {
         aria-haspopup="true"
         onClick={handleToggle}
         endIcon={<IconChevronDown size={16} />}
-        sx={menuButtonStyle(theme)}
+        sx={{ color: 'var(--ink2)', fontWeight: 500, textTransform: 'none' }}
       >
         {title}
       </Button>
@@ -78,7 +63,7 @@ const DropdownMenu = ({ title, items }: DropdownMenuProps) => {
             left: 14,
             width: 10,
             height: 10,
-            bgcolor: 'background.paper',
+            bgcolor: 'var(--menu)',
             transform: 'translateY(-50%) rotate(45deg)',
             zIndex: 0
           }
@@ -86,7 +71,7 @@ const DropdownMenu = ({ title, items }: DropdownMenuProps) => {
       >
         {({ TransitionProps }) => (
           <Grow {...TransitionProps} style={{ transformOrigin: 'top left' }}>
-            <Paper elevation={3} sx={{ borderRadius: 2, mt: 1.5 }}>
+            <Paper sx={{ bgcolor: 'var(--menu)', boxShadow: 'var(--sh-menu)', borderRadius: 'var(--r-control)', mt: 1.5 }}>
               <ClickAwayListener onClickAway={handleClose}>
                 <MenuList autoFocusItem={open} id="menu-list-grow">
                   {items.map((item, index) => (
@@ -95,16 +80,7 @@ const DropdownMenu = ({ title, items }: DropdownMenuProps) => {
                       component={item.isExternal ? 'a' : RouterLink}
                       {...(item.isExternal ? { href: item.path, target: '_blank', rel: 'noopener noreferrer' } : { to: item.path })}
                       onClick={handleClose}
-                      sx={{
-                        py: 1.5,
-                        px: 2.5,
-                        '&:hover': {
-                          bgcolor: theme.palette.primary.light,
-                          '& .MuiTypography-root': {
-                            color: theme.palette.primary.main
-                          }
-                        }
-                      }}
+                      sx={{ py: 1.5, px: 2.5 }}
                     >
                       <Box>
                         <Typography variant="subtitle1" color="textPrimary">
