@@ -119,7 +119,7 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
           </span>
         </Tooltip>
         <Link
-          href="https://uth.unvariant.io"
+          href={`https://uth.unvariant.io/markets/${market.chain.id}/${market.marketId.toLowerCase()}`}
           target="_blank"
           rel="noopener noreferrer"
           underline="hover"

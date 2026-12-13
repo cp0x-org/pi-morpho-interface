@@ -157,15 +157,7 @@ function PriceSummary({
               {!numeric && formulaUnit && ` ${formulaUnit}`}
             </Typography>
           )}
-          <PriceResult
-            observed={observed}
-            observedBasis={construction.price?.observed_basis}
-            observedBlock={construction.price?.observed_block}
-            derived={derivedResult}
-            derivedBasis={formulaResult != null ? formula?.basis : construction.price?.derived_basis}
-            derivedBlock={formulaResult != null ? formula?.block : construction.price?.derived_block}
-            market={market}
-          />
+          <PriceResult observed={observed} derived={derivedResult} market={market} />
           {freshness && (
             <Typography variant="caption" color="text.secondary">
               <FormattedMessage id={`market.advanced.oracleFreshnessMessage.${freshness}`} />
@@ -173,45 +165,25 @@ function PriceSummary({
           )}
         </Box>
       )}
-      {!hasEquation && headlineValue != null && (
-        <PriceResult
-          observed={observed}
-          observedBasis={construction.price?.observed_basis}
-          observedBlock={construction.price?.observed_block}
-          derived={derived}
-          derivedBasis={construction.price?.derived_basis}
-          derivedBlock={construction.price?.derived_block}
-          market={market}
-          standalone
-        />
-      )}
+      {!hasEquation && headlineValue != null && <PriceResult observed={observed} derived={derived} market={market} standalone />}
     </Box>
   );
 }
 
 function PriceResult({
   observed,
-  observedBasis,
-  observedBlock,
   derived,
-  derivedBasis,
-  derivedBlock,
   market,
   standalone = false
 }: {
   observed?: UthOracleValue;
-  observedBasis?: string | null;
-  observedBlock?: UthOracleValue;
   derived?: UthOracleValue;
-  derivedBasis?: string | null;
-  derivedBlock?: UthOracleValue;
   market: MarketInterface;
   standalone?: boolean;
 }) {
   if (!hasValue(observed) && !hasValue(derived)) return null;
-  const sameValue = hasValue(observed) && hasValue(derived) && formatOracleValue(observed, 8) === formatOracleValue(derived, 8);
-  const sameBasis = samePriceBasis(observedBasis, observedBlock, derivedBasis, derivedBlock);
-  const showBoth = hasValue(observed) && hasValue(derived) && (!sameValue || !sameBasis);
+  const sameDisplayedValue = hasValue(observed) && hasValue(derived) && formatOracleValue(observed, 8) === formatOracleValue(derived, 8);
+  const showBoth = hasValue(observed) && hasValue(derived) && !sameDisplayedValue;
   const resultLines = showBoth
     ? [
         { value: derived, label: 'market.advanced.oracleDerivedResult' },
@@ -244,16 +216,6 @@ function PriceResult({
       ))}
     </Box>
   );
-}
-
-function samePriceBasis(
-  observedBasis?: string | null,
-  observedBlock?: UthOracleValue,
-  derivedBasis?: string | null,
-  derivedBlock?: UthOracleValue
-): boolean {
-  if (observedBasis && derivedBasis) return observedBasis.toLowerCase() === derivedBasis.toLowerCase();
-  return hasValue(observedBlock) && hasValue(derivedBlock) && String(observedBlock) === String(derivedBlock);
 }
 
 function ConstructionTable({
