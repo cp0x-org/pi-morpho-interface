@@ -20,13 +20,18 @@ starts a fresh generation. Neither operation requests a transaction.
 The selected route must match the connected wallet's actual chain even
 when no approval is required.
 
-A block can supersede an allowance read during an edit. Wait for that read
-and schedule a single catch-up for any number of intervening blocks. Two
+A block can supersede an allowance read during an edit. If the read finishes
+while the form is disabled, invalidate it and defer the new request until
+the form is active again. While active, schedule a single catch-up for any
+number of intervening blocks. Two
 successive superseded answers expose a manual retry while the last catch-up
 finishes. A third superseded answer stops automatic work for this key. The
 manual retry creates a fresh generation without a signature. Receipt-time
 balance requests and both delayed balance checks can supersede an older
-balance response independently. The allowance policy still applies to the current generation. The separate Midnight position multicall is outside
+balance response independently. The chain query cache owns these refreshes
+for markets and vaults. The market's manual refresh remains separate.
+The allowance policy still applies to the current generation. The separate
+Midnight position multicall is outside
 these four forms.
 
 Test with a return to the previous input, a clear, zero allowance, a missing

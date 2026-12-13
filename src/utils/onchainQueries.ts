@@ -81,6 +81,13 @@ async function refreshOnBlock(client: QueryClient, query: Query, key: string) {
     // unavailable to the form, just like a failed or superseded read.
   }
   if (active.get(key) === flight) {
+    if (!query.isActive()) {
+      // Superseded while editing. Invalidate after the old read settles
+      // so a late success cannot clear this mark before reactivation.
+      query.invalidate();
+      release();
+      return;
+    }
     flight.retry = true;
     notify();
   }

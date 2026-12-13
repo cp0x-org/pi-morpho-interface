@@ -395,3 +395,87 @@ test('a delayed balance refresh also covers an unfinished first read without cac
     client.clear();
   }
 });
+
+test('a superseded result completed while disabled defers the catch-up until the edit ends', async () => {
+  const read = runtime();
+  const { key } = read(505n);
+  const r = observe(key);
+  try {
+    const opts = r.observer.options;
+    const block = () => queries.invalidateChainReads(r.client, 1, 'block');
+    const task = block();
+    r.observer.setOptions({ ...opts, enabled: false, staleTime: 0 });
+    await block();
+    r.resolve[0](600n);
+    await task;
+    assert.equal(r.resolve.length, 1);
+    r.observer.setOptions({ ...opts, enabled: true, staleTime: 0 });
+    assert.equal(read(505n, r.observer.getCurrentResult()).isApproved, false);
+    assert.equal(r.resolve.length, 2);
+    r.resolve[1](0n);
+    await new Promise((done) => setImmediate(done));
+    const fresh = read(505n, r.observer.getCurrentResult());
+    assert.ok(fresh.ready && !fresh.isApproved && !fresh.allowanceError);
+    const final = block();
+    assert.equal(r.resolve.length, 3);
+    r.resolve[2](505n);
+    await final;
+    assert.ok(read(505n, r.observer.getCurrentResult()).isApproved);
+  } finally {
+    r.close();
+  }
+});
+
+test('market receipt and each overlapping follow-up start only one read per contract', async (t) => {
+  const r = observe(['readContract', { chainId: 1, functionName: 'position' }]);
+  const mocks = {
+    react: { useEffect: () => {}, useRef: (v) => ({ current: v }), useCallback: (f) => f, useMemo: (f) => f() },
+    wagmi: {
+      useAccount: () => ({ address: owner }),
+      useReadContract: ({ functionName }) => ({ refetch: functionName === 'position' ? () => r.observer.refetch() : async () => {} })
+    },
+    '@tanstack/react-query': { useQueryClient: () => r.client },
+    'utils/onchainQueries': queries,
+    '@/appconfig': { getMorphoAddress: () => token },
+    '@morpho-org/blue-sdk/lib/types': { isMarketId: () => true }
+  };
+  const load = (name) => {
+    const src = readFileSync(new URL('../src/hooks/' + name + '.ts', import.meta.url), 'utf8');
+    const out = {};
+    new Function(
+      'exports',
+      'require',
+      ts.transpileModule(src, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
+    )(
+      out,
+      (key) =>
+        mocks[key] ??
+        (key.startsWith('@/appconfig/abi/')
+          ? { morphoContractConfig: {}, morphoOracleConfig: {}, curveIrmConfig: {}, erc20ABIConfig: {} }
+          : {})
+    );
+    return out;
+  };
+  mocks['hooks/useRefreshAfterTransaction'] = load('useRefreshAfterTransaction');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const market = load('useMarketData').useMarketData({ chainId: 1, marketId: '0x' + '0'.repeat(64), userAddress: owner });
+    market.refreshAfterTransaction();
+    const starts = [r.resolve.length];
+    for (const ms of [3000, 10000]) {
+      t.mock.timers.tick(ms);
+      starts.push(r.resolve.length);
+    }
+    assert.deepEqual(starts, [1, 2, 3]);
+    r.resolve[2](8n);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(r.observer.getCurrentResult().data, 8n);
+    const manual = market.refreshPositionData();
+    assert.equal(r.resolve.length, 4);
+    r.resolve[3](9n);
+    await manual;
+    assert.equal(r.observer.getCurrentResult().data, 9n);
+  } finally {
+    r.close();
+  }
+});
