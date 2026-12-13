@@ -85,20 +85,50 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
 
   return (
     <Box sx={{ mt: 2.5 }}>
-      <Tooltip title={disabled ? advancedHint : ''} arrow>
-        <span>
-          <Button
-            onClick={() => setExpanded((current) => !current)}
-            disabled={disabled}
-            aria-expanded={expanded}
-            aria-controls="market-advanced-information"
-            startIcon={<ExpandMoreIcon sx={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }} />}
-            sx={{ px: 0, minWidth: 0, textTransform: 'none', fontWeight: 600, color: 'text.secondary' }}
-          >
-            <FormattedMessage id="market.advanced.title" />
-          </Button>
-        </span>
-      </Tooltip>
+      <Box
+        sx={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 1,
+          borderRadius: 2,
+          px: 1.25,
+          py: 0.5,
+          transition: (theme) => theme.transitions.create('background-color'),
+          '&:hover': { bgcolor: 'action.hover' }
+        }}
+      >
+        <Tooltip title={disabled ? advancedHint : ''} arrow>
+          <span>
+            <Button
+              onClick={() => setExpanded((current) => !current)}
+              disabled={disabled}
+              aria-expanded={expanded}
+              aria-controls="market-advanced-information"
+              startIcon={<ExpandMoreIcon sx={{ transform: expanded ? 'rotate(180deg)' : 'none', transition: 'transform 160ms ease' }} />}
+              sx={{
+                px: 0,
+                minWidth: 0,
+                textTransform: 'none',
+                fontWeight: 600,
+                color: 'text.secondary',
+                '&:hover': { bgcolor: 'transparent' }
+              }}
+            >
+              <FormattedMessage id="market.advanced.title" />
+            </Button>
+          </span>
+        </Tooltip>
+        <Link
+          href="https://uth.unvariant.io"
+          target="_blank"
+          rel="noopener noreferrer"
+          underline="hover"
+          variant="caption"
+          sx={{ lineHeight: 1, whiteSpace: 'nowrap' }}
+        >
+          <FormattedMessage id="market.advanced.attributionLink" />
+        </Link>
+      </Box>
       <Collapse in={expanded} unmountOnExit>
         <Paper id="market-advanced-information" sx={{ mt: 1, p: { xs: 1.5, sm: 2 } }}>
           <Tabs
@@ -133,16 +163,7 @@ export default function MarketAdvancedInfo({ market }: MarketAdvancedInfoProps) 
             <Tab
               disabled={!uthApiAvailable || !oracleAddress}
               title={!uthApiAvailable ? intl.formatMessage({ id: 'market.advanced.uthApiHint' }) : undefined}
-              label={
-                <Box sx={{ display: 'grid', justifyItems: 'center', gap: 0.15, lineHeight: 1.15 }}>
-                  <Typography component="span" sx={{ font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit' }}>
-                    <FormattedMessage id="market.advanced.oracleStructure" />
-                  </Typography>
-                  <Typography component="span" variant="caption" sx={{ fontSize: '0.62rem', textTransform: 'none' }}>
-                    <FormattedMessage id="market.advanced.oraclePoweredBy" />
-                  </Typography>
-                </Box>
-              }
+              label={intl.formatMessage({ id: 'market.advanced.oracleStructure' })}
               id="market-advanced-tab-3"
               aria-controls="market-advanced-tabpanel-3"
             />
