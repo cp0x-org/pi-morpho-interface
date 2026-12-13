@@ -20,6 +20,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import type { MarketInterface } from 'types/market';
 import { useExplorerUrl } from 'hooks/midnight/useExplorerUrl';
 import {
+  formatOraclePercentage,
   formatOracleValue,
   type UthOracleConstructionRow,
   type UthOraclePriceConstruction,
@@ -95,13 +96,7 @@ function ConstructionView({
   const intl = useIntl();
   const rows = Array.isArray(construction.rows) ? construction.rows : [];
   const rowById = new Map(rows.map((row) => [row.id, row]));
-  const price = construction.price;
   const formula = construction.formula;
-  const observedPrice = hasValue(price?.observed) ? price.observed : undefined;
-  const shownPrice = observedPrice ?? price?.derived;
-  const isReconstructed = observedPrice === undefined && hasValue(price?.derived);
-  const baseSymbol = construction.assets?.base?.symbol || '—';
-  const quoteSymbol = construction.assets?.quote?.symbol || '—';
   const freshnessStatus = construction.freshness?.status;
   const stale = freshnessStatus === 'structurally_stale';
   const retracePending = response.job?.retrace_pending === true;
@@ -130,13 +125,6 @@ function ConstructionView({
           />
         </Alert>
       )}
-
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: 0.75 }}>
-        <Typography variant="body1" fontWeight={600}>
-          1 {baseSymbol} = <ExactValue value={shownPrice} missingLabel={intl.formatMessage({ id: 'common.naShort' })} /> {quoteSymbol}
-        </Typography>
-        {isReconstructed && <Chip size="small" label={intl.formatMessage({ id: 'market.advanced.oracleReconstructed' })} />}
-      </Box>
 
       <FreshnessSummary construction={construction} />
 
@@ -168,13 +156,12 @@ function FormulaBlock({ formula }: { formula: NonNullable<UthOraclePriceConstruc
           <Typography variant="caption" color="text.secondary">
             <FormattedMessage id="market.advanced.oracleFormulaResult" />:
           </Typography>
-          <ExactValue value={formula.result} />
+          <ExactValue value={formula.result} percentage={formula.unit?.includes('%')} />
           {formula.unit && (
             <Typography variant="caption" color="text.secondary">
               {formula.unit}
             </Typography>
           )}
-          <BasisMeta basis={formula.basis} block={formula.block} />
         </Box>
       )}
     </Box>
@@ -197,84 +184,16 @@ function FormulaLines({ label, lines }: { label: ReactNode; lines: string[] }) {
 }
 
 function FreshnessSummary({ construction }: { construction: UthOraclePriceConstruction }) {
-  const freshness = construction.freshness;
-  const status = freshness?.status;
-  const statusLabel = status
-    ? ((
-        {
-          structurally_stale: 'market.advanced.oracleFreshness.structurally_stale',
-          snapshot: 'market.advanced.oracleFreshness.snapshot',
-          mixed: 'market.advanced.oracleFreshness.mixed',
-          refreshed: 'market.advanced.oracleFreshness.refreshed'
-        } as Record<string, string>
-      )[status] ?? status)
-    : undefined;
-  const derivedBlock = construction.price?.derived_block;
-  const observedBlock = construction.price?.observed_block;
-  const formulaBlock = construction.formula?.block;
-  const freshnessBlock = freshness?.block;
-  const hasMetadata =
-    status ||
-    hasValue(derivedBlock) ||
-    hasValue(observedBlock) ||
-    hasValue(formulaBlock) ||
-    hasValue(freshnessBlock) ||
-    hasValue(freshness?.analysis_block) ||
-    hasValue(freshness?.value_block) ||
-    construction.price?.derived_basis ||
-    construction.formula?.basis;
-  if (!hasMetadata) return null;
+  if (construction.freshness?.status !== 'refreshed') return null;
 
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-      {status && <Chip size="small" variant="outlined" label={<FormattedMessage id={statusLabel!} defaultMessage={humanize(status)} />} />}
-      {construction.price?.observed_basis && (
-        <BasisMeta basis={construction.price.observed_basis} block={observedBlock} labelId="market.advanced.oracleObservedBasis" />
-      )}
-      {construction.price?.derived_basis && (
-        <BasisMeta basis={construction.price.derived_basis} block={derivedBlock} labelId="market.advanced.oracleDerivedBasis" />
-      )}
-      {hasValue(observedBlock) && !construction.price?.observed_basis && (
-        <BasisMeta block={observedBlock} labelId="market.advanced.oracleObservedBlock" />
-      )}
-      {hasValue(freshness?.analysis_block) && <BasisMeta block={freshness?.analysis_block} labelId="market.advanced.oracleAnalysisBlock" />}
-      {hasValue(freshness?.value_block) && (!hasValue(derivedBlock) || String(freshness.value_block) !== String(derivedBlock)) && (
-        <BasisMeta block={freshness?.value_block} labelId="market.advanced.oracleValueBlock" />
-      )}
-      {construction.formula?.basis && (
-        <BasisMeta basis={construction.formula.basis} block={formulaBlock} labelId="market.advanced.oracleFormulaBasis" />
-      )}
-      {!construction.formula?.basis && hasValue(formulaBlock) && (
-        <BasisMeta block={formulaBlock} labelId="market.advanced.oracleFormulaBlock" />
-      )}
-      {!hasValue(derivedBlock) && hasValue(freshnessBlock) && (
-        <BasisMeta block={freshnessBlock} labelId="market.advanced.oracleFreshnessBlock" />
-      )}
+      <Chip
+        size="small"
+        variant="outlined"
+        label={<FormattedMessage id="market.advanced.oracleFreshness.refreshed" />}
+      />
     </Box>
-  );
-}
-
-function BasisMeta({ basis, block, labelId }: { basis?: string | null; block?: UthOracleValue; labelId?: string }) {
-  if (!basis && !hasValue(block)) return null;
-  return (
-    <Typography variant="caption" color="text.secondary">
-      {labelId && (
-        <>
-          <FormattedMessage id={labelId} />:{' '}
-        </>
-      )}
-      {basis && (
-        <>
-          {basis}
-          {hasValue(block) ? ' · ' : ''}
-        </>
-      )}
-      {hasValue(block) && (
-        <>
-          <FormattedMessage id="market.advanced.oracleBlock" /> {String(block)}
-        </>
-      )}
-    </Typography>
   );
 }
 
@@ -439,17 +358,16 @@ function ConstructionTable({
                     <ParameterList parameters={parameters} />
                   </TableCell>
                   <TableCell>
-                    <ExactValue value={row.value} missingLabel={intl.formatMessage({ id: 'common.naShort' })} />
-                    {row.unit && (
+                    <ExactValue
+                      value={row.value}
+                      missingLabel={intl.formatMessage({ id: 'common.naShort' })}
+                      percentage={row.unit?.includes('%')}
+                    />
+                    {row.unit && !(typeof row.value === 'string' && row.value.trim().endsWith('%')) && (
                       <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
                         {row.unit}
                       </Typography>
                     )}
-                    <BasisMeta
-                      basis={row.value_basis}
-                      block={row.value_block}
-                      labelId={row.value_basis ? 'market.advanced.oracleValueBasis' : 'market.advanced.oracleValueBlock'}
-                    />
                   </TableCell>
                 </TableRow>
               </Fragment>
@@ -485,8 +403,8 @@ function ParameterList({ parameters }: { parameters: Array<{ label: string; valu
             <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
               {parameter.label}:
             </Typography>
-            <Typography variant="caption" sx={{ overflowWrap: 'anywhere' }}>
-              {value == null ? '—' : String(value)}
+            <Typography variant="caption" title={value == null ? undefined : String(value)} sx={{ overflowWrap: 'anywhere' }}>
+              {value == null ? '—' : formatOraclePercentage(value) ?? String(value)}
             </Typography>
           </Box>
         );
@@ -495,8 +413,16 @@ function ParameterList({ parameters }: { parameters: Array<{ label: string; valu
   );
 }
 
-function ExactValue({ value, missingLabel = '—' }: { value?: UthOracleValue | undefined; missingLabel?: string }) {
-  const display = formatOracleValue(value);
+function ExactValue({
+  value,
+  missingLabel = '—',
+  percentage = false
+}: {
+  value?: UthOracleValue | undefined;
+  missingLabel?: string;
+  percentage?: boolean;
+}) {
+  const display = formatOraclePercentage(value, percentage) ?? formatOracleValue(value);
   const exact = hasValue(value) ? String(value) : undefined;
   return (
     <Typography component="span" variant="body2" title={exact}>

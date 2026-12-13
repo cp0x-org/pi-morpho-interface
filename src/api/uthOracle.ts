@@ -125,6 +125,27 @@ export function formatOracleValue(value: UthOracleValue | undefined, significant
   return `${sign}${digits.slice(0, decimalPositionNumber)}.${digits.slice(decimalPositionNumber)}`;
 }
 
+/** Limit percentage parameter display to three decimal places without floating-point conversion. */
+export function formatOraclePercentage(
+  value: UthOracleValue | undefined,
+  unitIsPercentage = false
+): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  const text = String(value).trim();
+  const match = text.match(/^([+-]?)(\d+)(?:\.(\d*))?(\s*%)?$/);
+  if (!match || (!match[4] && !unitIsPercentage)) return null;
+
+  const decimals = match[3] ?? '';
+  const firstThree = decimals.slice(0, 3).padEnd(3, '0');
+  let scaled = BigInt(match[2]) * 1000n + BigInt(firstThree || '0');
+  if (decimals.length > 3 && decimals[3] >= '5') scaled += 1n;
+
+  const whole = (scaled / 1000n).toString();
+  const fraction = (scaled % 1000n).toString().padStart(3, '0').replace(/0+$/, '');
+  const sign = match[1] === '-' && scaled > 0n ? '-' : match[1] === '+' ? '+' : '';
+  return `${sign}${whole}${fraction ? `.${fraction}` : ''}${match[4] ? '%' : ''}`;
+}
+
 export interface UthOracleApiStatus {
   apiKeyConfigured: boolean;
 }
