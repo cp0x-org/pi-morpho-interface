@@ -119,11 +119,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
   // Handle success/error notifications and update states
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Refresh allowance data to confirm
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       dispatchSuccess(
         intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.token' }) })
       );
@@ -142,7 +137,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, intl]);
 
   useEffect(() => {
     if (supplyTx.txState === 'confirmed') {
@@ -158,11 +153,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
       );
       console.log('Supply confirmed!');
 
-      // After successful transaction, we might want to refresh any balances
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       if (onSuccess) {
         onSuccess();
       }
@@ -175,7 +165,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     } else if (supplyTx.txState === 'submitted') {
       console.log('Supply transaction submitted');
     }
-  }, [supplyTx.txState, market?.loanAsset.symbol, refetchAllowance, onSuccess, intl]);
+  }, [supplyTx.txState, market?.loanAsset.symbol, onSuccess, intl]);
 
   const handleSupply = useCallback(async () => {
     if (!userAddress || !marketId || !debouncedAddAmount || parseFloat(normalizePointAmount(debouncedAddAmount)) <= 0) {

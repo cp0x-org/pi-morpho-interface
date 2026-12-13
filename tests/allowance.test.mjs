@@ -25,6 +25,7 @@ function run(changes = {}, response = {}, account = { address: owner, chainId: 1
   };
   const exports = {};
   new Function('exports', 'require', js)(exports, (name) => {
+    if (name === 'utils/onchainQueries') return queries;
     if (name === 'react') return { useSyncExternalStore: (_subscribe, read) => read() };
     return name === 'wagmi' ? hooks : require(name);
   });
@@ -100,6 +101,7 @@ function runtime() {
   const exports = {};
   const resolve = (name) => {
     if (name === 'wagmi') return hooks;
+    if (name === 'utils/onchainQueries') return queries;
     if (name === 'react') return { useSyncExternalStore: (_subscribe, read) => read() };
     return require(name);
   };
@@ -148,44 +150,114 @@ test('an approval-free route requires its own selected chain', () => {
   assert.equal(run({ required: false, chainId: undefined }).ready, false);
 });
 
-test('block refreshes coalesce while a receipt may replace a running background refresh', async () => {
+function queryCode() {
   const code = readFileSync(new URL('../src/utils/onchainQueries.ts', import.meta.url), 'utf8');
   const mod = {};
   new Function(
     'exports',
     'require',
-    ts.transpileModule(code, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-    }).outputText
+    ts.transpileModule(code, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText
   )(mod, require);
+  return mod;
+}
+
+const queries = queryCode();
+
+function observe(key) {
   const client = new QueryClient();
-  const key = ['readContract', { chainId: 1, functionName: 'allowance' }];
   client.setQueryData(key, 1n);
-  let finish;
-  const answer = new Promise((done) => {
-    finish = done;
-  });
-  let count = 0;
+  const resolve = [];
   const observer = new QueryObserver(client, {
     queryKey: key,
     staleTime: Infinity,
-    queryFn: () => {
-      count++;
-      return answer;
-    }
+    queryFn: () => new Promise((finish) => resolve.push(finish))
   });
-  const unsubscribe = observer.subscribe(() => {});
+  const stop = observer.subscribe(() => {});
+  return {
+    resolve,
+    client,
+    observer,
+    close: () => {
+      stop();
+      client.clear();
+    }
+  };
+}
+
+test('newer blocks keep an earlier allowance result non-actionable until one trailing read completes', async () => {
+  const read = runtime();
+  const { key } = read(10n);
+  const r = observe(key);
   try {
-    const a = mod.invalidateChainReads(client, 1, 'block');
-    const b = mod.invalidateChainReads(client, 1, 'block');
-    finish(2n);
-    await Promise.all([a, b]);
-    assert.equal(count, 1);
-    assert.equal(observer.getCurrentResult().data, 2n);
-    await mod.invalidateChainReads(client, 1);
-    assert.equal(count, 2);
+    const tasks = Array.from({ length: 4 }, () => queries.invalidateChainReads(r.client, 1, 'block'));
+    assert.equal(r.resolve.length, 1);
+    r.resolve[0](100n);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(r.resolve.length, 2);
+    assert.equal(read(10n, { data: 100n, isSuccess: true }).isApproved, false);
+    r.resolve[1](0n);
+    await Promise.all(tasks);
+    const state = read(10n, r.observer.getCurrentResult());
+    assert.equal(state.ready, true);
+    assert.equal(state.isApproved, false);
   } finally {
-    unsubscribe();
-    client.clear();
+    r.close();
+  }
+});
+
+test('a receipt supersedes a running block read without waiting for it', async () => {
+  const key = ['readContract', { chainId: 1, functionName: 'allowance' }];
+  const r = observe(key);
+  try {
+    const block = queries.invalidateChainReads(r.client, 1, 'block');
+    const receipt = queries.invalidateChainReads(r.client, 1);
+    assert.equal(r.resolve.length, 2);
+    r.resolve[1](0n);
+    await receipt;
+    r.resolve[0](100n);
+    await block;
+    assert.equal(r.observer.getCurrentResult().data, 0n);
+    assert.equal(r.resolve.length, 2);
+  } finally {
+    r.close();
+  }
+});
+
+test('the receipt generation owns scoped allowances while bulk receipt refreshes update other data', async () => {
+  const r = observe(runtime()(10n).key);
+  try {
+    const task = queries.invalidateChainReads(r.client, 1);
+    assert.equal(r.resolve.length, 0);
+    await task;
+  } finally {
+    r.close();
+  }
+});
+
+test('a persistently slow RPC exposes a read-only retry and never authorizes a superseded amount', async () => {
+  const read = runtime(),
+    before = read(10n);
+  const r = observe(before.key);
+  const next = () => new Promise((done) => setImmediate(done));
+  try {
+    const block = () => queries.invalidateChainReads(r.client, 1, 'block');
+    const tasks = [block(), block()];
+    r.resolve[0](100n);
+    await next();
+    tasks.push(block());
+    r.resolve[1](100n);
+    await next();
+    const blocked = read(10n, r.observer.getCurrentResult());
+    assert.equal(blocked.isApproved, false);
+    assert.equal(blocked.allowanceError, true);
+    blocked.refetchAllowance();
+    const after = read(10n, { data: 0n, isSuccess: true });
+    assert.notDeepEqual(before.key, after.key);
+    assert.ok(after.ready && !after.isApproved);
+    r.resolve[2](0n);
+    await Promise.all(tasks);
+    assert.equal(r.resolve.length, 3);
+  } finally {
+    r.close();
   }
 });

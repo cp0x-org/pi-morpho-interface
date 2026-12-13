@@ -119,11 +119,6 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     if (approveTx.txState === 'confirmed') {
       // Update approval status when confirmed in blockchain
 
-      // Refresh allowance data to confirm
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       // Show success message only after blockchain confirmation
       dispatchSuccess(
         intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: vaultData?.asset.symbol || intl.formatMessage({ id: 'common.token' }) })
@@ -141,7 +136,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted, waiting for blockchain confirmation...');
     }
-  }, [approveTx.txState, vaultData?.asset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, vaultData?.asset.symbol, intl]);
 
   // Handle deposit transaction states
   useEffect(() => {

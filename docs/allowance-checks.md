@@ -12,12 +12,20 @@ an approval transaction may differ. Keep the application's existing rules.
 | Approval | Receipt and contract query | A confirmation triggers a refreshed read. Only a current sufficient balance enables spending. A zero allowance requires approval. |
 | Context change | Wallet, network or token selection | Reject the old result immediately. A delayed confirmation cannot authorize a different intent. |
 
-A receipt advances the generation of every allowance query in this app,
+A receipt advances the generation of the supply, repay, collateral and vault
+deposit allowance queries,
 including inactive amounts and accounts. Results from the previous generation
 can finish in the cache without authorizing the next action. A manual retry
 starts a fresh generation. Neither operation requests a transaction.
 The selected route must match the connected wallet's actual chain even
 when no approval is required.
+
+A block observed during an allowance read schedules one trailing read.
+Do not enable spending between those responses. If new blocks keep arriving
+faster than the RPC can finish, the retry starts a separate read. Receipts
+replace the old generation immediately. Delayed balance checks still refresh
+the current generation. The separate Midnight position multicall is outside
+these four forms.
 
 Test with a return to the previous input, a clear, zero allowance, a missing
 quote, a changed account or network and another spender. No test signs a

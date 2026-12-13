@@ -212,11 +212,6 @@ const RepayTab: FC<RepayTabProps> = ({
   // Handle approve transaction success/error
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Refresh allowance data to confirm
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       dispatchSuccess(
         intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.token' }) })
       );
@@ -234,7 +229,7 @@ const RepayTab: FC<RepayTabProps> = ({
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, intl]);
 
   // Handle repay transaction success/error
   useEffect(() => {
@@ -252,11 +247,6 @@ const RepayTab: FC<RepayTabProps> = ({
         intl.formatMessage({ id: 'repay.success' }, { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'table.loan' }) })
       );
 
-      // After successful transaction, we might want to refresh any balances
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       if (onSuccess) {
         onSuccess();
       }
@@ -269,7 +259,7 @@ const RepayTab: FC<RepayTabProps> = ({
     } else if (repayTx.txState === 'submitted') {
       console.log('Repay loan transaction submitted');
     }
-  }, [repayTx.txState, market?.loanAsset.symbol, refetchAllowance, onSuccess, intl]);
+  }, [repayTx.txState, market?.loanAsset.symbol, onSuccess, intl]);
 
   // Handle repay loan
   const handleRepay = useCallback(async () => {

@@ -20,12 +20,12 @@ export const useRefreshAfterTransaction = (chainId?: number, refresh?: () => unk
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   return useCallback(() => {
-    const run = () => {
-      if (chainId) invalidateChainReads(queryClient, chainId);
+    const run = (source: 'receipt' | 'block' = 'receipt') => {
+      if (chainId) void invalidateChainReads(queryClient, chainId, source);
       return refresh?.();
     };
     timers.current.forEach(clearTimeout);
-    timers.current = FOLLOW_UP_REFRESH_DELAYS_MS.map((delay) => setTimeout(run, delay));
+    timers.current = FOLLOW_UP_REFRESH_DELAYS_MS.map((delay) => setTimeout(() => run('block'), delay));
     return run();
   }, [chainId, queryClient, refresh]);
 };

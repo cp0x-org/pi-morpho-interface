@@ -137,11 +137,6 @@ const AddTab: FC<AddTabProps> = ({
   // Handle success/error notifications and update states
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Refresh allowance data to confirm
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       dispatchSuccess(
         intl.formatMessage(
           { id: 'tx.approveSuccess' },
@@ -163,7 +158,7 @@ const AddTab: FC<AddTabProps> = ({
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, approveTx.txError, market?.collateralAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.collateralAsset.symbol, intl]);
 
   useEffect(() => {
     if (addCollateralTx.txState === 'confirmed') {
@@ -182,11 +177,6 @@ const AddTab: FC<AddTabProps> = ({
       );
       console.log('Add collateral confirmed!');
 
-      // After successful transaction, we might want to refresh any balances
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       if (onSuccess) {
         onSuccess();
       }
@@ -202,7 +192,7 @@ const AddTab: FC<AddTabProps> = ({
     } else if (addCollateralTx.txState === 'submitted') {
       console.log('Add collateral transaction submitted');
     }
-  }, [addCollateralTx.txState, market?.collateralAsset.symbol, refetchAllowance, onSuccess, intl]);
+  }, [addCollateralTx.txState, market?.collateralAsset.symbol, onSuccess, intl]);
 
   const handleAddCollateral = useCallback(async () => {
     if (!userAddress || !marketId || !debouncedAddAmount || parseFloat(normalizePointAmount(debouncedAddAmount)) <= 0) {
