@@ -14,7 +14,7 @@ import {
   TableRow,
   Typography
 } from '@mui/material';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment } from 'react';
 import { FormattedMessage, useIntl } from 'react-intl';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { MarketInterface } from 'types/market';
@@ -95,115 +95,172 @@ function ConstructionView({
 }) {
   const intl = useIntl();
   const rows = Array.isArray(construction.rows) ? construction.rows : [];
-  const rowById = new Map(rows.map((row) => [row.id, row]));
-  const formula = construction.formula;
-  const freshnessStatus = construction.freshness?.status;
-  const stale = freshnessStatus === 'structurally_stale';
-  const retracePending = response.job?.retrace_pending === true;
-  const lastSectionByParent = new Map<string, string | null>();
-
-  const rowsWithSections = rows.map((row) => {
-    const parentKey = row.parent_id ?? '__root__';
-    const section = compositionSection(row, construction, market, intl);
-    const showSection = Boolean(section && lastSectionByParent.get(parentKey) !== section);
-    lastSectionByParent.set(parentKey, section ?? null);
-    return { row, section: showSection ? section : undefined };
-  });
+  const rowsWithSections = buildRowsWithSections(rows, construction, market, intl);
+  const statements = materialStatements(construction, rows);
 
   return (
     <Box sx={{ display: 'grid', gap: 1.5, minWidth: 0 }}>
-      {(stale || retracePending || response.status === 'pending') && (
-        <Alert severity={stale ? 'warning' : 'info'}>
-          <FormattedMessage
-            id={
-              stale
-                ? retracePending
-                  ? 'market.advanced.oracleStaleReanalysis'
-                  : 'market.advanced.oracleStale'
-                : 'market.advanced.oraclePending'
-            }
-          />
-        </Alert>
+      <PriceSummary construction={construction} market={market} response={response} />
+
+      <ConstructionTable rows={rowsWithSections} explorerAddress={explorerAddress} />
+
+      {statements.length > 0 && (
+        <Box sx={{ display: 'grid', gap: 0.25 }}>
+          {statements.map((statement) => (
+            <Typography key={statement} variant="caption" color="text.secondary">
+              {statement === 'denomination' ? (
+                <FormattedMessage id="market.advanced.oracleDenominationStatement" />
+              ) : (
+                <FormattedMessage id="market.advanced.oracleAssumptionStatement" />
+              )}
+            </Typography>
+          ))}
+        </Box>
       )}
-
-      <FreshnessSummary construction={construction} />
-
-      {formula && <FormulaBlock formula={formula} />}
-
-      <ConstructionTable rows={rowsWithSections} rowById={rowById} explorerAddress={explorerAddress} />
-
-      <NotesBlock notes={construction.notes} />
       <UthAnalysisLink url={uthUrl} />
     </Box>
   );
 }
 
-function FormulaBlock({ formula }: { formula: NonNullable<UthOraclePriceConstruction['formula']> }) {
-  const symbolic = formulaLines(formula.symbolic);
-  const numeric = formulaLines(formula.numeric);
-  const result = formatOracleValue(formula.result);
-  if (!symbolic.length && !numeric.length && result == null) return null;
+function PriceSummary({
+  construction,
+  market,
+  response
+}: {
+  construction: UthOraclePriceConstruction;
+  market: MarketInterface;
+  response: UthOracleResponse;
+}) {
+  const observed = hasValue(construction.price?.observed) ? construction.price.observed : undefined;
+  const derived = hasValue(construction.price?.derived) ? construction.price.derived : undefined;
+  const headlineValue = observed ?? derived;
+  const formula = construction.formula;
+  const symbolic = compactFormula(formula?.symbolic);
+  const numeric = compactFormula(formula?.numeric);
+  const freshness = freshnessMessage(construction, response);
+  const formulaResult = hasValue(formula?.result) ? formula.result : undefined;
+  const derivedResult = formulaResult ?? derived;
+  const formulaUnit = formula?.unit_derivation === 'partial' ? undefined : resolvedUnit(formula?.unit);
+  const hasEquation = Boolean(symbolic || numeric || formulaResult);
 
   return (
-    <Box sx={{ p: { xs: 1.25, sm: 1.5 }, bgcolor: 'background.default', borderRadius: 2, minWidth: 0 }}>
-      <Typography variant="subtitle2" sx={{ mb: 0.75 }}>
-        <FormattedMessage id="market.advanced.oracleFormula" />
-      </Typography>
-      {symbolic.length > 0 && <FormulaLines label={<FormattedMessage id="market.advanced.oracleSymbolic" />} lines={symbolic} />}
-      {numeric.length > 0 && <FormulaLines label={<FormattedMessage id="market.advanced.oracleNumeric" />} lines={numeric} />}
-      {result != null && (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.75 }}>
-          <Typography variant="caption" color="text.secondary">
-            <FormattedMessage id="market.advanced.oracleFormulaResult" />:
+    <Box sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
+      {hasEquation && (
+        <Box sx={{ p: { xs: 1.25, sm: 1.5 }, bgcolor: 'background.default', borderRadius: 2, display: 'grid', gap: 0.35, minWidth: 0 }}>
+          <Typography variant="subtitle2">
+            <FormattedMessage id="market.advanced.oracleDerivedFormula" />
           </Typography>
-          <ExactValue value={formula.result} percentage={formula.unit?.includes('%')} />
-          {formula.unit && (
+          {symbolic && <Typography sx={{ fontFamily: 'monospace', fontSize: '0.85rem', overflowWrap: 'anywhere' }}>{symbolic}</Typography>}
+          {(numeric || formulaResult) && (
+            <Typography sx={{ fontFamily: 'monospace', fontSize: '0.85rem', overflowWrap: 'anywhere' }}>
+              = {numeric || <ExactValue value={formulaResult} />}
+              {!numeric && formulaUnit && ` ${formulaUnit}`}
+            </Typography>
+          )}
+          <PriceResult
+            observed={observed}
+            observedBasis={construction.price?.observed_basis}
+            observedBlock={construction.price?.observed_block}
+            derived={derivedResult}
+            derivedBasis={formulaResult != null ? formula?.basis : construction.price?.derived_basis}
+            derivedBlock={formulaResult != null ? formula?.block : construction.price?.derived_block}
+            market={market}
+          />
+          {freshness && (
             <Typography variant="caption" color="text.secondary">
-              {formula.unit}
+              <FormattedMessage id={`market.advanced.oracleFreshnessMessage.${freshness}`} />
             </Typography>
           )}
         </Box>
+      )}
+      {!hasEquation && headlineValue != null && (
+        <PriceResult
+          observed={observed}
+          observedBasis={construction.price?.observed_basis}
+          observedBlock={construction.price?.observed_block}
+          derived={derived}
+          derivedBasis={construction.price?.derived_basis}
+          derivedBlock={construction.price?.derived_block}
+          market={market}
+          standalone
+        />
       )}
     </Box>
   );
 }
 
-function FormulaLines({ label, lines }: { label: ReactNode; lines: string[] }) {
+function PriceResult({
+  observed,
+  observedBasis,
+  observedBlock,
+  derived,
+  derivedBasis,
+  derivedBlock,
+  market,
+  standalone = false
+}: {
+  observed?: UthOracleValue;
+  observedBasis?: string | null;
+  observedBlock?: UthOracleValue;
+  derived?: UthOracleValue;
+  derivedBasis?: string | null;
+  derivedBlock?: UthOracleValue;
+  market: MarketInterface;
+  standalone?: boolean;
+}) {
+  if (!hasValue(observed) && !hasValue(derived)) return null;
+  const sameValue = hasValue(observed) && hasValue(derived) && formatOracleValue(observed, 8) === formatOracleValue(derived, 8);
+  const sameBasis = samePriceBasis(observedBasis, observedBlock, derivedBasis, derivedBlock);
+  const showBoth = hasValue(observed) && hasValue(derived) && (!sameValue || !sameBasis);
+  const resultLines = showBoth
+    ? [
+        { value: derived, label: 'market.advanced.oracleDerivedResult' },
+        { value: observed, label: 'market.advanced.oracleObservedPrice' }
+      ]
+    : [
+        {
+          value: hasValue(observed) ? observed : derived,
+          label: !hasValue(observed) && hasValue(derived) ? 'market.advanced.oracleDerived' : undefined
+        }
+      ];
+
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'auto minmax(0, 1fr)' }, columnGap: 1.25, rowGap: 0.25, mt: 0.5 }}>
-      <Typography variant="caption" color="text.secondary">
-        {label}
-      </Typography>
-      <Box sx={{ fontFamily: 'monospace', fontSize: '0.8rem', lineHeight: 1.65, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-        {lines.map((line, index) => (
-          <Box key={`${index}:${line}`}>{line}</Box>
-        ))}
-      </Box>
+    <Box sx={{ display: 'grid', gap: 0.15, pt: standalone ? 0 : 0.35 }}>
+      {resultLines.map(({ value, label }, index) => (
+        <Typography key={`${index}:${String(value)}`} variant="body1" fontWeight={700}>
+          {label && (
+            <Typography component="span" variant="caption" color="text.secondary" sx={{ mr: 0.75 }}>
+              <FormattedMessage id={label} />
+            </Typography>
+          )}
+          {market.collateralAsset?.symbol && market.loanAsset?.symbol ? (
+            <>
+              1 {market.collateralAsset.symbol} = <ExactValue value={value} /> {market.loanAsset.symbol}
+            </>
+          ) : (
+            <ExactValue value={value} />
+          )}
+        </Typography>
+      ))}
     </Box>
   );
 }
 
-function FreshnessSummary({ construction }: { construction: UthOraclePriceConstruction }) {
-  if (construction.freshness?.status !== 'refreshed') return null;
-
-  return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
-      <Chip
-        size="small"
-        variant="outlined"
-        label={<FormattedMessage id="market.advanced.oracleFreshness.refreshed" />}
-      />
-    </Box>
-  );
+function samePriceBasis(
+  observedBasis?: string | null,
+  observedBlock?: UthOracleValue,
+  derivedBasis?: string | null,
+  derivedBlock?: UthOracleValue
+): boolean {
+  if (observedBasis && derivedBasis) return observedBasis.toLowerCase() === derivedBasis.toLowerCase();
+  return hasValue(observedBlock) && hasValue(derivedBlock) && String(observedBlock) === String(derivedBlock);
 }
 
 function ConstructionTable({
   rows,
-  rowById,
   explorerAddress
 }: {
-  rows: Array<{ row: UthOracleConstructionRow; section?: string }>;
-  rowById: Map<string, UthOracleConstructionRow>;
+  rows: Array<{ row: UthOracleConstructionRow; section?: string; depth: number }>;
   explorerAddress: (address: string) => string | undefined;
 }) {
   const intl = useIntl();
@@ -215,7 +272,7 @@ function ConstructionTable({
           width: '100%',
           minWidth: { xs: 560, md: 0 },
           tableLayout: 'fixed',
-          '& th, & td': { px: 1, py: 0.75, borderColor: 'divider', verticalAlign: 'top' },
+          '& th, & td': { px: 1, py: 0.5, borderColor: 'divider', verticalAlign: 'top' },
           '& th': { color: 'text.secondary', fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap' }
         }}
       >
@@ -242,16 +299,20 @@ function ConstructionTable({
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map(({ row, section }) => {
+          {rows.map(({ row, section, depth }) => {
             const branch = branchType(row.relation);
-            const reference = row.reference_row_id ? rowById.get(row.reference_row_id) : undefined;
             const rowAddress = row.address || addressFromNodeId(row.node_id);
             const addressUrl = rowAddress ? explorerAddress(rowAddress) : undefined;
             const mechanism =
               row.mechanism_label ||
-              (row.mechanism ? humanize(row.mechanism) : undefined) ||
-              (row.operation ? humanize(row.operation) : undefined);
-            const parameters = parameterEntries(row.parameters);
+              (row.operation ? humanize(row.operation) : undefined) ||
+              (row.mechanism ? humanize(row.mechanism) : undefined);
+            const rawParameters = parameterEntries(row.parameters);
+            const isPriceAdjustment = row.operation?.toUpperCase() === 'PRICE_ADJUSTMENT' || /price\s+adjustment/i.test(mechanism ?? '');
+            const parameters = isPriceAdjustment
+              ? rawParameters
+              : rawParameters.filter((parameter) => !parameterRedundant(parameter.label, mechanism));
+            const unit = row.partial ? undefined : resolvedUnit(row.unit);
             return (
               <Fragment key={row.id}>
                 {section && (
@@ -259,8 +320,8 @@ function ConstructionTable({
                     <TableCell
                       colSpan={4}
                       sx={{
-                        pt: 2,
-                        pb: 0.5,
+                        pt: 1.25,
+                        pb: 0.25,
                         color: 'text.secondary',
                         fontSize: '0.7rem',
                         fontWeight: 600,
@@ -274,7 +335,7 @@ function ConstructionTable({
                 )}
                 {branch && (
                   <TableRow>
-                    <TableCell colSpan={4} sx={{ pt: 1.5, pb: 0.5, color: 'text.secondary', fontSize: '0.75rem', fontWeight: 600 }}>
+                    <TableCell colSpan={4} sx={{ pt: 1, pb: 0.25, color: 'text.secondary', fontSize: '0.75rem', fontWeight: 600 }}>
                       <FormattedMessage
                         id={branch === 'primary' ? 'market.advanced.oraclePrimaryBranch' : 'market.advanced.oracleBackupBranch'}
                       />
@@ -282,94 +343,101 @@ function ConstructionTable({
                         <Chip
                           size="small"
                           sx={{ ml: 1 }}
-                          label={intl.formatMessage({ id: row.active ? 'market.advanced.oracleActive' : 'market.advanced.oracleInactive' })}
+                          label={intl.formatMessage({
+                            id: row.active ? 'market.advanced.oracleSelected' : 'market.advanced.oracleStandby'
+                          })}
                         />
                       )}
                     </TableCell>
                   </TableRow>
                 )}
-                <TableRow id={rowAnchor(row.id)} hover>
-                  <TableCell>
-                    <Box sx={{ pl: Math.min(Math.max(row.depth ?? 0, 0), 8) * 1.5, minWidth: 0 }}>
-                      {row.label && rowAddress && addressUrl ? (
-                        <Link
-                          href={addressUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          underline="hover"
-                          variant="body2"
-                          sx={{ overflowWrap: 'anywhere' }}
-                        >
-                          {row.label}
-                        </Link>
-                      ) : (
-                        <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                          {row.label || (rowAddress ? shortAddress(rowAddress) : intl.formatMessage({ id: 'common.naShort' }))}
-                        </Typography>
-                      )}
-                      {providerText(row.provider) && (
-                        <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
-                          {providerText(row.provider)}
-                        </Typography>
-                      )}
-                      {row.relation && !branch && (
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          {humanize(row.relation)}
-                        </Typography>
-                      )}
-                      {reference && (
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          <FormattedMessage id="market.advanced.oracleReference" />{' '}
-                          <Link href={`#${rowAnchor(reference.id)}`} underline="hover">
-                            {reference.label || reference.id}
+                {isImplicitQuoteFactor(row) ? (
+                  <TableRow id={rowAnchor(row.id)}>
+                    <TableCell colSpan={4} sx={{ pl: 1.5, color: 'text.secondary', fontSize: '0.8rem' }}>
+                      <FormattedMessage id="market.advanced.oracleNoIndependentQuoteFeed" /> ·{' '}
+                      <FormattedMessage id="market.advanced.oracleFactor" />: <ExactValue value={row.value} missingLabel="1" />
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  <TableRow id={rowAnchor(row.id)} hover>
+                    <TableCell>
+                      <Box
+                        sx={{
+                          position: 'relative',
+                          pl: Math.min(depth, 8) * 1.5,
+                          minWidth: 0,
+                          ...(depth > 0 && {
+                            '&::before': {
+                              content: '""',
+                              position: 'absolute',
+                              left: Math.min(depth, 8) * 1.5 - 0.5,
+                              top: -4,
+                              bottom: 0,
+                              borderLeft: '1px solid',
+                              borderColor: 'divider',
+                              opacity: 0.55
+                            },
+                            '&::after': {
+                              content: '""',
+                              position: 'absolute',
+                              left: Math.min(depth, 8) * 1.5 - 0.5,
+                              top: 10,
+                              width: 8,
+                              borderTop: '1px solid',
+                              borderColor: 'divider',
+                              opacity: 0.55
+                            }
+                          })
+                        }}
+                      >
+                        {row.label && rowAddress && addressUrl ? (
+                          <Link
+                            href={addressUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            underline="hover"
+                            variant="body2"
+                            sx={{ overflowWrap: 'anywhere' }}
+                          >
+                            {row.label}
                           </Link>
-                        </Typography>
-                      )}
-                      {row.reference_row_id && !reference && (
-                        <Typography variant="caption" color="text.secondary" display="block">
-                          <FormattedMessage id="market.advanced.oracleReferenceMissing" />
-                        </Typography>
-                      )}
-                      {row.partial && (
-                        <Typography variant="caption" color="warning.main" display="block">
-                          <FormattedMessage id="market.advanced.oraclePartialUnit" />
-                          {typeof row.partial === 'string' ? ` · ${row.partial}` : ''}
-                        </Typography>
-                      )}
-                      {typeof row.active === 'boolean' && !branch && (
-                        <Chip
-                          size="small"
-                          sx={{ mt: 0.5 }}
-                          label={intl.formatMessage({ id: row.active ? 'market.advanced.oracleActive' : 'market.advanced.oracleInactive' })}
-                        />
-                      )}
-                      <NotesBlock notes={row.notes} compact />
-                    </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
-                      {mechanism || intl.formatMessage({ id: 'common.naShort' })}
-                    </Typography>
-                    {row.binding && (
-                      <Chip size="small" sx={{ mt: 0.5 }} label={intl.formatMessage({ id: bindingMessageId(row.binding) })} />
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <ParameterList parameters={parameters} />
-                  </TableCell>
-                  <TableCell>
-                    <ExactValue
-                      value={row.value}
-                      missingLabel={intl.formatMessage({ id: 'common.naShort' })}
-                      percentage={row.unit?.includes('%')}
-                    />
-                    {row.unit && !(typeof row.value === 'string' && row.value.trim().endsWith('%')) && (
-                      <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
-                        {row.unit}
+                        ) : (
+                          <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+                            {row.label || (rowAddress ? shortAddress(rowAddress) : intl.formatMessage({ id: 'common.naShort' }))}
+                          </Typography>
+                        )}
+                        {providerText(row.provider) && (
+                          <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
+                            {providerText(row.provider)}
+                          </Typography>
+                        )}
+                      </Box>
+                    </TableCell>
+                    <TableCell>
+                      <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>
+                        {mechanism || intl.formatMessage({ id: 'common.naShort' })}
                       </Typography>
-                    )}
-                  </TableCell>
-                </TableRow>
+                      {(row.binding === 'binding' || row.binding === 'tied') && (
+                        <Chip size="small" sx={{ mt: 0.5 }} label={intl.formatMessage({ id: bindingMessageId(row.binding) })} />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <ParameterList parameters={parameters} />
+                    </TableCell>
+                    <TableCell>
+                      <ExactValue
+                        value={row.value}
+                        missingLabel={intl.formatMessage({ id: 'common.naShort' })}
+                        percentage={row.unit?.includes('%')}
+                      />
+                      {unit && !(typeof row.value === 'string' && row.value.trim().endsWith('%')) && (
+                        <Typography variant="caption" color="text.secondary" display="block" sx={{ overflowWrap: 'anywhere' }}>
+                          {unit}
+                        </Typography>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                )}
               </Fragment>
             );
           })}
@@ -385,12 +453,7 @@ function ConstructionTable({
 }
 
 function ParameterList({ parameters }: { parameters: Array<{ label: string; value: UthOracleValue; display?: string | null }> }) {
-  if (parameters.length === 0)
-    return (
-      <Typography variant="body2" color="text.secondary">
-        —
-      </Typography>
-    );
+  if (parameters.length === 0) return null;
   return (
     <Box sx={{ display: 'grid', gap: 0.25, minWidth: 0 }}>
       {parameters.map((parameter, index) => {
@@ -404,7 +467,7 @@ function ParameterList({ parameters }: { parameters: Array<{ label: string; valu
               {parameter.label}:
             </Typography>
             <Typography variant="caption" title={value == null ? undefined : String(value)} sx={{ overflowWrap: 'anywhere' }}>
-              {value == null ? '—' : formatOraclePercentage(value) ?? String(value)}
+              {value == null ? '—' : (formatOraclePercentage(value) ?? formatOracleValue(value, 8) ?? String(value))}
             </Typography>
           </Box>
         );
@@ -422,48 +485,12 @@ function ExactValue({
   missingLabel?: string;
   percentage?: boolean;
 }) {
-  const display = formatOraclePercentage(value, percentage) ?? formatOracleValue(value);
+  const display = formatOraclePercentage(value, percentage) ?? formatOracleValue(value, 8);
   const exact = hasValue(value) ? String(value) : undefined;
   return (
     <Typography component="span" variant="body2" title={exact}>
       {display ?? missingLabel}
     </Typography>
-  );
-}
-
-function NotesBlock({ notes, compact = false }: { notes?: string | string[] | null; compact?: boolean }) {
-  const list = normalizeNotes(notes);
-  const intl = useIntl();
-  if (!list.length) return null;
-  if (compact) {
-    return (
-      <Box component="details" sx={{ mt: 0.5, color: 'text.secondary', fontSize: '0.75rem' }}>
-        <Box component="summary" sx={{ cursor: 'pointer' }}>
-          {intl.formatMessage({ id: 'market.advanced.oracleNotes' })} ({list.length})
-        </Box>
-        <Box component="ul" sx={{ pl: 2, my: 0.5 }}>
-          {list.map((note, index) => (
-            <Box component="li" key={`${index}:${note}`}>
-              {note}
-            </Box>
-          ))}
-        </Box>
-      </Box>
-    );
-  }
-  return (
-    <Box component="details" sx={{ color: 'text.secondary', fontSize: '0.8rem' }}>
-      <Box component="summary" sx={{ cursor: 'pointer' }}>
-        <FormattedMessage id="market.advanced.oracleNotes" /> ({list.length})
-      </Box>
-      <Box component="ul" sx={{ pl: 2, my: 0.5 }}>
-        {list.map((note, index) => (
-          <Box component="li" key={`${index}:${note}`}>
-            {note}
-          </Box>
-        ))}
-      </Box>
-    </Box>
   );
 }
 
@@ -511,23 +538,143 @@ function UthAnalysisLink({ url }: { url?: string }) {
   );
 }
 
-function compositionSection(
-  row: UthOracleConstructionRow,
+function buildRowsWithSections(
+  rows: UthOracleConstructionRow[],
   construction: UthOraclePriceConstruction,
   market: MarketInterface,
   intl: ReturnType<typeof useIntl>
-): string | undefined {
-  const role = row.asset_role?.toLowerCase();
-  if (role === 'collateral') return intl.formatMessage({ id: 'market.collateral' });
-  if (role === 'loan') return intl.formatMessage({ id: 'market.loan' });
-  if (role !== 'base' && role !== 'quote') return undefined;
+): Array<{ row: UthOracleConstructionRow; section?: string; depth: number }> {
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  type Resolution = { role?: 'collateral' | 'loan'; scope: string; depth: number };
+  const resolved = new Map<string, Resolution>();
+  const resolve = (row: UthOracleConstructionRow, path = new Set<string>()): Resolution => {
+    const known = resolved.get(row.id);
+    if (known) return known;
+    if (path.has(row.id)) return { scope: '__root__', depth: row.depth ?? 0 };
+    const nextPath = new Set(path).add(row.id);
+    const parent = row.parent_id ? rowById.get(row.parent_id) : undefined;
+    const parentInfo: Resolution = parent ? resolve(parent, nextPath) : { scope: '__root__', depth: -1 };
+    const branch = branchType(row.relation);
+    const ownRole = compositionRole(row, construction, market);
+    const role = ownRole ?? (branch ? undefined : parentInfo.role);
+    const scope = branch ? `${parentInfo.scope}/${row.id}` : parentInfo.scope;
+    const depth = row.depth ?? parentInfo.depth + 1;
+    const result = { role, scope, depth };
+    resolved.set(row.id, result);
+    return result;
+  };
 
+  const emitted = new Set<string>();
+  return rows.map((row) => {
+    const info = resolve(row);
+    const sectionKey = info.role ? `${info.scope}:${info.role}` : undefined;
+    const section = sectionKey && !emitted.has(sectionKey) ? compositionHeading(info.role!, market, intl) : undefined;
+    if (sectionKey) emitted.add(sectionKey);
+    return { row, section, depth: Math.max(0, Math.min(info.depth, 8)) };
+  });
+}
+
+function compositionRole(
+  row: UthOracleConstructionRow,
+  construction: UthOraclePriceConstruction,
+  market: MarketInterface
+): 'collateral' | 'loan' | undefined {
+  const role = row.asset_role?.toLowerCase();
+  if (role === 'collateral' || role === 'loan') return role;
+  if (role !== 'base' && role !== 'quote') return undefined;
   const address = construction.assets?.[role]?.address?.toLowerCase();
-  const collateralAddress = market.collateralAsset?.address?.toLowerCase();
-  const loanAddress = market.loanAsset?.address?.toLowerCase();
-  if (address && collateralAddress && address === collateralAddress) return intl.formatMessage({ id: 'market.collateral' });
-  if (address && loanAddress && address === loanAddress) return intl.formatMessage({ id: 'market.loan' });
-  return intl.formatMessage({ id: role === 'base' ? 'market.advanced.oracleBase' : 'market.advanced.oracleQuote' });
+  if (address && address === market.collateralAsset?.address?.toLowerCase()) return 'collateral';
+  if (address && address === market.loanAsset?.address?.toLowerCase()) return 'loan';
+  const symbol = construction.assets?.[role]?.symbol?.toLowerCase();
+  if (symbol && symbol === market.collateralAsset?.symbol?.toLowerCase()) return 'collateral';
+  if (symbol && symbol === market.loanAsset?.symbol?.toLowerCase()) return 'loan';
+  return undefined;
+}
+
+function compositionHeading(role: 'collateral' | 'loan', market: MarketInterface, intl: ReturnType<typeof useIntl>): string {
+  const heading = intl.formatMessage({ id: `market.${role}` }).toUpperCase();
+  const symbol = role === 'collateral' ? market.collateralAsset?.symbol : market.loanAsset?.symbol;
+  return symbol ? `${heading} · ${symbol}` : heading;
+}
+
+function materialStatements(construction: UthOraclePriceConstruction, rows: UthOracleConstructionRow[]): string[] {
+  const notes = [...normalizeNotes(construction.notes), ...rows.flatMap((row) => normalizeNotes(row.notes))];
+  const statements = new Set<string>();
+  for (const note of notes) {
+    const normalized = note.toLowerCase().replaceAll('_', ' ');
+    if (/denominat|unit.{0,20}mismatch|mismatch.{0,20}unit/.test(normalized)) statements.add('denomination');
+    if (/pricing assumption|price assumption|assumed price|assumption/.test(normalized)) statements.add('assumption');
+  }
+  return Array.from(statements);
+}
+
+function freshnessMessage(construction: UthOraclePriceConstruction, response: UthOracleResponse): string | undefined {
+  const status = construction.freshness?.status?.toLowerCase() ?? '';
+  if (response.job?.retrace_pending || response.status === 'pending') return 'reanalysisPending';
+  if (
+    status.includes('fail') ||
+    status.includes('error') ||
+    response.status.toLowerCase().includes('fail') ||
+    response.status.toLowerCase().includes('error')
+  ) {
+    return 'refreshFailed';
+  }
+
+  const bases = [construction.formula?.basis, ...(construction.rows ?? []).map((row) => row.value_basis)]
+    .filter((basis): basis is string => Boolean(basis))
+    .map((basis) => basis.toLowerCase());
+  const historical = bases.some((basis) => basis.includes('snapshot') || basis.includes('historical'));
+  const mixed = bases.some((basis) => basis.includes('mixed'));
+  if (historical && hasNewerObservedPrice(construction)) return 'historicalObservedNewer';
+  if (historical) return 'historicalAnalysis';
+  if (mixed && hasNewerObservedPrice(construction)) return 'mixedObservedNewer';
+  return undefined;
+}
+
+function hasNewerObservedPrice(construction: UthOraclePriceConstruction): boolean {
+  const observed = numericBlock(construction.price?.observed_block);
+  const derived = numericBlock(construction.formula?.block ?? construction.price?.derived_block ?? construction.freshness?.value_block);
+  return observed !== undefined && derived !== undefined && observed > derived;
+}
+
+function numericBlock(value: UthOracleValue | undefined): bigint | undefined {
+  if (value === undefined || value === null || !/^\d+$/.test(String(value))) return undefined;
+  return BigInt(value);
+}
+
+function compactFormula(formula?: string | string[] | null): string | undefined {
+  const text = formulaLines(formula).join(' ').trim();
+  if (!text) return undefined;
+  return text
+    .replace(/^\s*(?:(?:1\s*)?[×x*])\s*/i, '')
+    .replace(/[+-]?\d+(?:\.\d+)?\s*%/g, (percentage) => formatOraclePercentage(percentage) ?? percentage)
+    .trim();
+}
+
+function parameterRedundant(label: string, mechanism?: string): boolean {
+  if (!mechanism) return false;
+  const normalize = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  const normalizedLabel = normalize(label);
+  const normalizedMechanism = normalize(mechanism);
+  const labelWords = normalizedLabel.split(' ').filter(Boolean);
+  const mechanismWords = new Set(normalizedMechanism.split(' '));
+  return labelWords.length > 0 && labelWords.every((word) => mechanismWords.has(word));
+}
+
+function isImplicitQuoteFactor(row: UthOracleConstructionRow): boolean {
+  if (row.operation?.toUpperCase() === 'FIXED_VALUE') return false;
+  const descriptor = [row.relation, row.mechanism, row.operation, row.label].filter(Boolean).join(' ').toLowerCase().replaceAll('_', ' ');
+  return descriptor.includes('implicit quote factor');
+}
+
+function resolvedUnit(unit?: string | null): string | undefined {
+  const normalized = unit?.trim();
+  if (!normalized || /^(?:unknown|unresolved|partial|n\/?a|[-—?]+)$/i.test(normalized)) return undefined;
+  return normalized;
 }
 
 function branchType(relation?: string | null): 'primary' | 'backup' | undefined {
@@ -577,7 +724,8 @@ function rowAnchor(id: string): string {
 }
 
 function humanize(value: string): string {
-  return value.replaceAll('_', ' ').replaceAll('-', ' ');
+  const expanded = value.replaceAll('_', ' ').replaceAll('-', ' ').toLowerCase();
+  return expanded.replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
 }
 
 function shortAddress(address: string): string {

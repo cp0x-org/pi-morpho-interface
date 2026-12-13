@@ -29,6 +29,7 @@ export interface UthOracleConstructionFormula {
   numeric?: string | string[] | null;
   result?: UthOracleValue;
   unit?: string | null;
+  unit_derivation?: string | null;
   basis?: string | null;
   block?: UthOracleValue;
   [key: string]: unknown;
@@ -126,10 +127,7 @@ export function formatOracleValue(value: UthOracleValue | undefined, significant
 }
 
 /** Limit percentage parameter display to three decimal places without floating-point conversion. */
-export function formatOraclePercentage(
-  value: UthOracleValue | undefined,
-  unitIsPercentage = false
-): string | null {
+export function formatOraclePercentage(value: UthOracleValue | undefined, unitIsPercentage = false): string | null {
   if (value === null || value === undefined || value === '') return null;
   const text = String(value).trim();
   const match = text.match(/^([+-]?)(\d+)(?:\.(\d*))?(\s*%)?$/);
