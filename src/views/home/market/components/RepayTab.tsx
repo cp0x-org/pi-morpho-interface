@@ -10,6 +10,7 @@ import { AccrualPosition, Market, MarketParams, MathLib } from '@morpho-org/blue
 import { Time } from '@morpho-org/morpho-ts';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
+import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
@@ -71,9 +72,7 @@ const RepayTab: FC<RepayTabProps> = ({
   const [repayAmount, setRepayAmount] = useState('');
   const debouncedRepayAmount = useDebounce(repayAmount, 500);
   const [txError, setTxError] = useState<string | null>(null);
-  const [allowanceChecking, setAllowanceChecking] = useState(false);
 
-  const [isApproved, setIsApproved] = useState(false);
   const [activePercentage, setActivePercentage] = useState<number | null>(null);
   const [inputAmount, setInputAmount] = useState('');
   // The plan Max put in the field; it is what Approve and Repay send.
@@ -141,16 +140,17 @@ const RepayTab: FC<RepayTabProps> = ({
     return formatUnits(userBalance as bigint, market?.loanAsset?.decimals ? market?.loanAsset?.decimals : 0);
   }, [userBalance, market]);
 
-  // Check allowance to determine if approval is needed
-  const { data: allowanceData, refetch: refetchAllowance } = useReadContract({
-    abi: erc20ABIConfig.abi,
+  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+    owner: userAddress,
+    token: market?.loanAsset?.address,
+    spender: morphoAddress,
     chainId,
-    address: market?.loanAsset.address as `0x${string}` | undefined,
-    functionName: 'allowance',
-    args: [userAddress as `0x${string}`, morphoAddress as `0x${string}`],
-    query: {
-      enabled: !!userAddress && !!market?.loanAsset && !!morphoAddress
-    }
+    input: repayAmount,
+    settled: debouncedRepayAmount,
+    amount:
+      activePercentage === 100 && maxPlan
+        ? maxPlan.requiredAllowance
+        : parseAmountOrZero(debouncedRepayAmount, market?.loanAsset?.decimals ?? 0)
   });
 
   useEffect(() => {
@@ -160,43 +160,7 @@ const RepayTab: FC<RepayTabProps> = ({
     }
 
     onBorrowAmountChange(-parseAmountOrZero(repayAmount, market.loanAsset.decimals));
-  }, [repayAmount, market]);
-
-  // Refetch allowance when input amount changes
-  useEffect(() => {
-    if (debouncedRepayAmount && refetchAllowance) {
-      refetchAllowance();
-      setAllowanceChecking(false);
-    }
-  }, [debouncedRepayAmount, refetchAllowance]);
-
-  // Set checking state when amount changes
-  useEffect(() => {
-    if (repayAmount && repayAmount !== debouncedRepayAmount) {
-      setAllowanceChecking(true);
-    }
-  }, [repayAmount, debouncedRepayAmount]);
-
-  // Check if approval is needed
-  useEffect(() => {
-    if (userAddress && debouncedRepayAmount && allowanceData && market?.loanAsset) {
-      try {
-        const amountBigInt =
-          activePercentage === 100 && maxPlan
-            ? maxPlan.requiredAllowance
-            : parseUnits(normalizePointAmount(debouncedRepayAmount), market.loanAsset.decimals);
-
-        const shouldBeApproved = allowanceData >= amountBigInt;
-
-        // Only update state if it's different to avoid unnecessary re-renders
-        if (shouldBeApproved !== isApproved) {
-          setIsApproved(shouldBeApproved);
-        }
-      } catch (error) {
-        console.error('Error checking allowance:', error);
-      }
-    }
-  }, [userAddress, debouncedRepayAmount, allowanceData, isApproved, market, activePercentage, maxPlan]);
+  }, [repayAmount, market, onBorrowAmountChange]);
 
   // Reset transaction states
   const resetTransactionStates = useCallback(() => {
@@ -233,22 +197,9 @@ const RepayTab: FC<RepayTabProps> = ({
       }
       setActivePercentage(percent);
 
-      if (repayAmount !== debouncedRepayAmount) {
-        setAllowanceChecking(true);
-      }
       resetTransactionStates();
-      setIsApproved(false);
     },
-    [
-      loanBalanceBN,
-      userBalance,
-      market?.loanAsset?.decimals,
-      repayAmount,
-      debouncedRepayAmount,
-      resetTransactionStates,
-      readMaxRepayInputs,
-      showMaxPlan
-    ]
+    [loanBalanceBN, userBalance, market?.loanAsset?.decimals, resetTransactionStates, readMaxRepayInputs, showMaxPlan]
   );
 
   // Reset states when transaction is confirmed
@@ -261,9 +212,6 @@ const RepayTab: FC<RepayTabProps> = ({
   // Handle approve transaction success/error
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Update approval status when confirmed
-      setIsApproved(true);
-
       // Refresh allowance data to confirm
       if (refetchAllowance) {
         refetchAllowance();
@@ -286,7 +234,7 @@ const RepayTab: FC<RepayTabProps> = ({
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, market?.loanAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, refetchAllowance, intl]);
 
   // Handle repay transaction success/error
   useEffect(() => {
@@ -368,7 +316,6 @@ const RepayTab: FC<RepayTabProps> = ({
       if (!maxInputs || !maxRepayPlanStands(maxPlan, maxInputs)) {
         if (maxInputs) showMaxPlan(planMaxRepay(maxInputs));
         // The allowance check confirms the new plan's approval again.
-        setIsApproved(false);
         return;
       }
       amountBN = maxPlan.assets;
@@ -456,6 +403,7 @@ const RepayTab: FC<RepayTabProps> = ({
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
       return intl.formatMessage({ id: 'common.checkingAllowance' });
@@ -488,6 +436,7 @@ const RepayTab: FC<RepayTabProps> = ({
   }, [
     repayAmount,
     isApproved,
+    allowanceError,
     allowanceChecking,
     approveTx.txState,
     repayTx.txState,
@@ -725,8 +674,8 @@ const RepayTab: FC<RepayTabProps> = ({
         <Button
           variant="contained"
           color="primary"
-          onClick={handleRepay}
-          disabled={isButtonDisabled()}
+          onClick={allowanceError ? () => void refetchAllowance?.() : handleRepay}
+          disabled={(!ready && !allowanceError) || isButtonDisabled()}
           sx={{ width: '100%', mt: 2 }}
         >
           {getButtonText()}

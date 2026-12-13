@@ -1,23 +1,23 @@
 import Box from '@mui/material/Box';
-import { Typography, Button, TextField, InputAdornment, useTheme } from '@mui/material';
+import { Typography, Button, useTheme } from '@mui/material';
 import React, { useState, useMemo, useEffect, useCallback, FC } from 'react';
 import { Vault } from 'types/vaults';
 import { useAccount, useReadContract } from 'wagmi';
 import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
-import { formatEther, formatUnits, parseEther } from 'viem';
 import { vaultConfig } from '@/appconfig/abi/Vault';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
+import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
 import { useDebounce } from 'hooks/useDebounce';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
 import { useRefreshAfterTransaction } from 'hooks/useRefreshAfterTransaction';
 import { BalanceReadError } from 'components/BalanceReadError';
 
-import { parseUnits } from 'viem';
+import { formatUnits, parseUnits } from 'viem';
 import ApprovalLabel from 'components/ApprovalLabel';
 import { TokenIcon } from 'components/TokenIcon';
 import { CustomInput } from 'components/CustomInput';
 import { INPUT_DECIMALS } from '@/appconfig';
-import { DECIMALS_SCALE_FACTOR, formatAssetOutput, normalizePointAmount } from 'utils/formatters';
+import { DECIMALS_SCALE_FACTOR, formatAssetOutput, normalizePointAmount, parseAmountOrZero } from 'utils/formatters';
 import { visuallyHidden } from 'utils/a11y';
 import { FormattedMessage, useIntl } from 'react-intl';
 
@@ -28,21 +28,15 @@ interface DepositProps {
 }
 
 const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
-  // Track when allowance checking is in progress (during debounce)
   const theme = useTheme();
   const intl = useIntl();
   const [inputAmount, setInputAmount] = useState('');
   const [activePercentage, setActivePercentage] = useState<number | null>(null);
-  const [allowanceChecking, setAllowanceChecking] = useState(false);
   const [depositAmount, setDepositAmount] = useState('');
-  const [formattedDepositAmount, setFormattedDepositAmount] = useState('');
   const [txError, setTxError] = useState<string | null>(null);
   const { address: userAddress } = useAccount();
   const debouncedDepositAmount = useDebounce(depositAmount, 500);
   const [localBalance, setLocalBalance] = useState<bigint | undefined>(undefined);
-
-  // Track process completion
-  const [isApproved, setIsApproved] = useState(false);
 
   // Use transaction hooks
   const approveTx = useWriteTransaction();
@@ -50,62 +44,15 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
   // Re-reads the token balance, the allowance and the page's vault balance after a deposit, now and a few blocks later.
   const refreshAfterTransaction = useRefreshAfterTransaction(chainId);
 
-  // Check allowance to determine if approval is needed
-  const { data: allowanceData, refetch: refetchAllowance } = useReadContract({
-    abi: erc20ABIConfig.abi,
+  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+    owner: userAddress,
+    token: vaultData?.asset?.address,
+    spender: vaultAddress,
     chainId,
-    address: vaultData?.asset.address as `0x${string}` | undefined,
-    functionName: 'allowance',
-    args: [userAddress as `0x${string}`, vaultAddress as `0x${string}`],
-    query: {
-      enabled: !!userAddress && !!vaultAddress && !!vaultData
-    }
+    input: depositAmount,
+    settled: debouncedDepositAmount,
+    amount: parseAmountOrZero(debouncedDepositAmount, vaultData?.asset?.decimals ?? 0)
   });
-
-  useEffect(() => {
-    if (depositAmount && vaultData?.asset?.decimals) {
-      try {
-        // Parse the string value to BigInt before formatting
-        const amountBN = parseUnits(depositAmount.replace(/\,/g, '.'), vaultData.asset.decimals);
-        setFormattedDepositAmount(formatUnits(amountBN, vaultData.asset.decimals));
-      } catch (error) {
-        console.error('Error formatting deposit amount:', error);
-        setFormattedDepositAmount('0');
-      }
-    } else {
-      setFormattedDepositAmount('0');
-    }
-  }, [depositAmount, vaultData]);
-
-  useEffect(() => {
-    if (debouncedDepositAmount && refetchAllowance) {
-      refetchAllowance();
-      setAllowanceChecking(false); // Clear checking state when debounced value is processed
-    }
-  }, [debouncedDepositAmount, refetchAllowance]);
-
-  useEffect(() => {
-    if (depositAmount && depositAmount !== debouncedDepositAmount) {
-      setAllowanceChecking(true); // Set checking state when amount changes
-    }
-  }, [depositAmount, debouncedDepositAmount]);
-
-  // Check if approval is needed
-  useEffect(() => {
-    if (userAddress && debouncedDepositAmount && allowanceData && vaultAddress) {
-      try {
-        const amountBigInt = parseUnits(debouncedDepositAmount.replace(/\,/g, '.'), vaultData?.asset?.decimals || 18);
-        const shouldBeApproved = allowanceData >= amountBigInt;
-
-        // Only update state if it's different to avoid unnecessary re-renders
-        if (shouldBeApproved !== isApproved) {
-          setIsApproved(shouldBeApproved);
-        }
-      } catch (error) {
-        console.error('Error checking allowance:', error);
-      }
-    }
-  }, [userAddress, debouncedDepositAmount, allowanceData, isApproved, vaultAddress]);
 
   // Read user's token balance
   const {
@@ -163,19 +110,14 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
       // Set active percentage
       setActivePercentage(percent);
 
-      if (depositAmount !== debouncedDepositAmount) {
-        setAllowanceChecking(true);
-      }
       resetTransactionStates();
-      setIsApproved(false);
     },
-    [rawTokenBalance, depositAmount, debouncedDepositAmount, resetTransactionStates]
+    [rawTokenBalance, vaultData?.asset.decimals, resetTransactionStates]
   );
 
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
       // Update approval status when confirmed in blockchain
-      setIsApproved(true);
 
       // Refresh allowance data to confirm
       if (refetchAllowance) {
@@ -292,7 +234,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
       );
       resetTransactionStates();
     }
-  }, [userAddress, vaultAddress, depositAmount, vaultData, depositTx, approveTx, isApproved, chainId, intl]);
+  }, [userAddress, vaultAddress, depositAmount, vaultData, depositTx, approveTx, isApproved, chainId, intl, resetTransactionStates]);
 
   // Check if any transaction is in progress
   const isTransactionInProgress =
@@ -303,6 +245,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
       return intl.formatMessage({ id: 'common.checkingAllowance' });
@@ -336,7 +279,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     }
 
     return intl.formatMessage({ id: 'deposit.button' });
-  }, [depositAmount, isApproved, allowanceChecking, approveTx.txState, depositTx.txState, vaultData?.asset.symbol, intl]);
+  }, [depositAmount, isApproved, allowanceError, allowanceChecking, approveTx.txState, depositTx.txState, vaultData?.asset.symbol, intl]);
 
   // Determine if button should be disabled
   const isButtonDisabled = useCallback(() => {
@@ -408,11 +351,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
             }}
           >
             {vaultData.asset.symbol && (
-              <TokenIcon
-                sx={{ flexShrink: 0 }}
-                avatarProps={{ sx: { width: 45, height: 45 }, alt: '' }}
-                symbol={vaultData.asset.symbol}
-              />
+              <TokenIcon sx={{ flexShrink: 0 }} avatarProps={{ sx: { width: 45, height: 45 }, alt: '' }} symbol={vaultData.asset.symbol} />
             )}
             <Typography fontWeight="bold">{vaultData.asset.symbol || intl.formatMessage({ id: 'common.na' })}</Typography>
           </Box>
@@ -519,8 +458,8 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
         <Button
           variant="contained"
           color="primary"
-          onClick={handleDeposit}
-          disabled={isButtonDisabled()}
+          onClick={allowanceError ? () => void refetchAllowance?.() : handleDeposit}
+          disabled={(!ready && !allowanceError) || isButtonDisabled()}
           sx={{ width: '100%', mt: 2 }}
         >
           {getButtonText()}

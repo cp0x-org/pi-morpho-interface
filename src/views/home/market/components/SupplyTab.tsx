@@ -9,6 +9,7 @@ import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { formatUnits, parseUnits } from 'viem';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
+import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
@@ -34,8 +35,6 @@ interface SupplyTabProps {
 const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId, onSuccess, onCollateralAmountChange }) => {
   const theme = useTheme();
   const intl = useIntl();
-  // Track when allowance checking is in progress (during debounce)
-  const [allowanceChecking, setAllowanceChecking] = useState(false);
   const [addAmount, setAddAmount] = useState('');
   const [inputAmount, setInputAmount] = useState('');
   const [activePercentage, setActivePercentage] = useState<number | null>(null);
@@ -43,9 +42,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
   const { address: userAddress } = useAccount();
   const morphoAddress = getMorphoAddress(chainId);
   const debouncedAddAmount = useDebounce(addAmount, 500);
-
-  // Track process completion
-  const [isApproved, setIsApproved] = useState(false);
 
   // Use transaction hooks
   const approveTx = useWriteTransaction();
@@ -73,16 +69,14 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     return formatUnits(loanBalance as bigint, market?.loanAsset?.decimals ? market.loanAsset.decimals : 0);
   }, [loanBalance, market]);
 
-  // Check allowance to determine if approval is needed
-  const { data: allowanceData, refetch: refetchAllowance } = useReadContract({
-    abi: erc20ABIConfig.abi,
+  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+    owner: userAddress,
+    token: market?.loanAsset?.address,
+    spender: morphoAddress,
     chainId,
-    address: market?.loanAsset.address as `0x${string}` | undefined,
-    functionName: 'allowance',
-    args: [userAddress as `0x${string}`, morphoAddress as `0x${string}`],
-    query: {
-      enabled: !!userAddress && !!market?.loanAsset && !!morphoAddress
-    }
+    input: addAmount,
+    settled: debouncedAddAmount,
+    amount: parseAmountOrZero(debouncedAddAmount, market?.loanAsset?.decimals ?? 0)
   });
 
   useEffect(() => {
@@ -93,38 +87,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
 
     onCollateralAmountChange(parseAmountOrZero(addAmount, market.loanAsset.decimals));
   }, [addAmount, market, onCollateralAmountChange]);
-
-  useEffect(() => {
-    if (debouncedAddAmount && refetchAllowance) {
-      refetchAllowance();
-      setAllowanceChecking(false); // Clear checking state when debounced value is processed
-    }
-  }, [debouncedAddAmount, refetchAllowance]);
-
-  useEffect(() => {
-    if (addAmount && addAmount !== debouncedAddAmount) {
-      setAllowanceChecking(true); // Set checking state when amount changes
-    }
-  }, [addAmount, debouncedAddAmount]);
-
-  // Check if approval is needed
-  useEffect(() => {
-    if (userAddress && debouncedAddAmount && allowanceData !== undefined && market?.loanAsset) {
-      try {
-        const amountBN = parseAmountOrZero(debouncedAddAmount, market.loanAsset.decimals);
-        const shouldBeApproved = allowanceData >= amountBN;
-
-        // Only update state if it's different to avoid unnecessary re-renders
-        if (shouldBeApproved !== isApproved) {
-          console.log('Checking, allowanceData:', allowanceData);
-          console.log('Checking, amountBN:', amountBN);
-          setIsApproved(shouldBeApproved);
-        }
-      } catch (error) {
-        console.error('Error checking allowance:', error);
-      }
-    }
-  }, [userAddress, debouncedAddAmount, allowanceData, isApproved, market]);
 
   // Reset transaction states
   const resetTransactionStates = useCallback(() => {
@@ -149,21 +111,14 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
       // Set active percentage
       setActivePercentage(percent);
 
-      if (addAmount !== debouncedAddAmount) {
-        setAllowanceChecking(true);
-      }
       resetTransactionStates();
-      setIsApproved(false);
     },
-    [loanBalance, market?.loanAsset?.decimals, addAmount, debouncedAddAmount, resetTransactionStates]
+    [loanBalance, market?.loanAsset?.decimals, resetTransactionStates]
   );
 
   // Handle success/error notifications and update states
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Update approval status when confirmed
-      setIsApproved(true);
-
       // Refresh allowance data to confirm
       if (refetchAllowance) {
         refetchAllowance();
@@ -187,7 +142,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, market?.loanAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, refetchAllowance, intl]);
 
   useEffect(() => {
     if (supplyTx.txState === 'confirmed') {
@@ -343,6 +298,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
       return intl.formatMessage({ id: 'common.checkingAllowance' });
@@ -370,7 +326,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     }
 
     return intl.formatMessage({ id: 'supply.button' });
-  }, [addAmount, isApproved, allowanceChecking, approveTx.txState, supplyTx.txState, market?.loanAsset.symbol, intl]);
+  }, [addAmount, isApproved, allowanceError, allowanceChecking, approveTx.txState, supplyTx.txState, market?.loanAsset.symbol, intl]);
 
   // Determine if button should be disabled
   const isButtonDisabled = useCallback(() => {
@@ -555,8 +511,8 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
         <Button
           variant="contained"
           color="primary"
-          onClick={handleSupply}
-          disabled={isButtonDisabled()}
+          onClick={allowanceError ? () => void refetchAllowance?.() : handleSupply}
+          disabled={(!ready && !allowanceError) || isButtonDisabled()}
           sx={{ width: '100%', mt: 2 }}
         >
           {getButtonText()}

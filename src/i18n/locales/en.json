@@ -29,6 +29,7 @@
     "connect": "Connect Wallet"
   },
   "common": {
+    "retryAllowance": "Retry allowance check",
     "loading": "Loading",
     "na": "N/A",
     "naShort": "n/a",

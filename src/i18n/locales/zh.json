@@ -29,6 +29,7 @@
     "connect": "连接钱包"
   },
   "common": {
+    "retryAllowance": "重新检查授权额度",
     "loading": "加载中",
     "na": "不适用",
     "naShort": "无数据",
