@@ -6,11 +6,14 @@ import type { QueryClient } from '@tanstack/react-query';
  *
  * wagmi query keys look like `['readContract', { chainId, address, functionName, ... }]`.
  */
-export const invalidateChainReads = (queryClient: QueryClient, chainId: number) =>
-  queryClient.invalidateQueries({
-    predicate: (query) => {
-      const [scope, params] = query.queryKey;
-      if (scope !== 'readContract' && scope !== 'readContracts') return false;
-      return typeof params === 'object' && params !== null && (params as { chainId?: number }).chainId === chainId;
-    }
-  });
+export const invalidateChainReads = (queryClient: QueryClient, chainId: number, source: 'receipt' | 'block' = 'receipt') =>
+  queryClient.invalidateQueries(
+    {
+      predicate: (query) => {
+        const [scope, params] = query.queryKey;
+        if (scope !== 'readContract' && scope !== 'readContracts') return false;
+        return typeof params === 'object' && params !== null && (params as { chainId?: number }).chainId === chainId;
+      }
+    },
+    { cancelRefetch: source === 'receipt' }
+  );

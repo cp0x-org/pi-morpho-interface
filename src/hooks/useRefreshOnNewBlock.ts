@@ -23,6 +23,6 @@ export const useRefreshOnNewBlock = (chainId?: number) => {
     lastSeen.current = { chainId, blockNumber };
     // The first block after mount (or after a chain change) comes with reads that are already fresh.
     if (!previous || previous.chainId !== chainId || previous.blockNumber === blockNumber) return;
-    invalidateChainReads(queryClient, chainId);
+    invalidateChainReads(queryClient, chainId, 'block');
   }, [blockNumber, chainId, queryClient]);
 };
