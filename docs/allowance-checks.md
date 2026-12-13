@@ -20,11 +20,13 @@ starts a fresh generation. Neither operation requests a transaction.
 The selected route must match the connected wallet's actual chain even
 when no approval is required.
 
-A block observed during an allowance read schedules one trailing read.
-Do not enable spending between those responses. If new blocks keep arriving
-faster than the RPC can finish, the retry starts a separate read. Receipts
-replace the old generation immediately. Delayed balance checks still refresh
-the current generation. The separate Midnight position multicall is outside
+A block can supersede an allowance read during an edit. Wait for that read
+and schedule a single catch-up for any number of intervening blocks. Two
+successive superseded answers expose a manual retry while the last catch-up
+finishes. A third superseded answer stops automatic work for this key. The
+manual retry creates a fresh generation without a signature. Receipt-time
+balance requests and both delayed balance checks can supersede an older
+balance response independently. The allowance policy still applies to the current generation. The separate Midnight position multicall is outside
 these four forms.
 
 Test with a return to the previous input, a clear, zero allowance, a missing

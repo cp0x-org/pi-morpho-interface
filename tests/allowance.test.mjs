@@ -261,3 +261,137 @@ test('a persistently slow RPC exposes a read-only retry and never authorizes a s
     r.close();
   }
 });
+
+test('a block observed during an edit invalidates a trailing allowance even after restoring the input', async () => {
+  const read = runtime(),
+    { key } = read(321n);
+  const r = observe(key);
+  const next = () => new Promise((done) => setImmediate(done));
+  try {
+    const options = r.observer.options;
+    const active = queries.invalidateChainReads(r.client, 1, 'block');
+    void queries.invalidateChainReads(r.client, 1, 'block');
+    r.resolve[0](321n);
+    await next();
+    assert.equal(r.resolve.length, 2);
+    r.observer.setOptions({ ...options, enabled: false });
+    void queries.invalidateChainReads(r.client, 1, 'block');
+    r.observer.setOptions({ ...options, enabled: true });
+    r.resolve[1](321n);
+    await next();
+    assert.equal(read(321n, r.observer.getCurrentResult()).isApproved, false);
+    assert.equal(r.resolve.length, 3);
+    r.resolve[2](0n);
+    await active;
+    await next();
+    const result = read(321n, r.observer.getCurrentResult());
+    assert.equal(result.ready, true);
+    assert.equal(result.isApproved, false);
+  } finally {
+    r.close();
+  }
+});
+
+test('a block supersedes a first inactive fetch without leaving an enabled old answer', async () => {
+  const read = runtime(),
+    { key } = read(789n);
+  const r = observe(key);
+  try {
+    const opts = r.observer.options;
+    const first = r.observer.refetch();
+    r.observer.setOptions({ ...opts, enabled: false });
+    const fresh = queries.invalidateChainReads(r.client, 1, 'block');
+    r.observer.setOptions({ ...opts, enabled: true });
+    r.resolve[0](900n);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(read(789n, r.observer.getCurrentResult()).isApproved, false);
+    assert.equal(r.resolve.length, 2);
+    r.resolve[1](0n);
+    await Promise.all([first, fresh]);
+    assert.equal(read(789n, r.observer.getCurrentResult()).isApproved, false);
+  } finally {
+    r.close();
+  }
+});
+
+test('an indefinitely overlapping block stream cannot keep chaining auto retries', async () => {
+  const read = runtime(),
+    { key } = read(654n);
+  const r = observe(key);
+  try {
+    let settled = false;
+    const work = queries.invalidateChainReads(r.client, 1, 'block').then(() => {
+      settled = true;
+    });
+    for (let i = 0; i < 3; i++) {
+      assert.ok(r.resolve[i]);
+      for (let j = 0; j < 10; j++) void queries.invalidateChainReads(r.client, 1, 'block');
+      r.resolve[i](900n);
+      await new Promise((done) => setImmediate(done));
+    }
+    assert.equal(r.resolve.length, 3);
+    assert.equal(settled, true);
+    const held = read(654n, r.observer.getCurrentResult());
+    assert.ok(!held.isApproved && held.allowanceError);
+    await queries.invalidateChainReads(r.client, 1, 'block');
+    assert.equal(r.resolve.length, 3);
+    held.refetchAllowance();
+    assert.notDeepEqual(read(654n).key, key);
+    await work;
+  } finally {
+    r.close();
+  }
+});
+
+test('delayed vault refreshes supersede the receipt-time balance request', async (t) => {
+  const r = observe(['readContract', { chainId: 1, functionName: 'balanceOf' }]);
+  const exports = {};
+  const source = readFileSync(new URL('../src/hooks/useRefreshAfterTransaction.ts', import.meta.url), 'utf8');
+  const mocks = {
+    react: { useEffect: () => {}, useRef: (v) => ({ current: v }), useCallback: (f) => f },
+    '@tanstack/react-query': { useQueryClient: () => r.client },
+    'utils/onchainQueries': queries
+  };
+  new Function(
+    'exports',
+    'require',
+    ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText
+  )(exports, (name) => mocks[name] ?? require(name));
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    exports.useRefreshAfterTransaction(1)();
+    assert.equal(r.resolve.length, 1);
+    t.mock.timers.tick(13000);
+    assert.equal(r.resolve.length, 3);
+    r.resolve[2](5n);
+    r.resolve[1](3n);
+    r.resolve[0](2n);
+    await new Promise((done) => setImmediate(done));
+    assert.equal(r.observer.getCurrentResult().data, 5n);
+  } finally {
+    r.close();
+  }
+});
+
+test('a delayed balance refresh also covers an unfinished first read without cached data', async () => {
+  const client = new QueryClient();
+  const finish = [];
+  const observer = new QueryObserver(client, {
+    queryKey: ['readContract', { functionName: 'balanceOf', chainId: 1 }],
+    queryFn: () => new Promise((done) => finish.push(done))
+  });
+  const stop = observer.subscribe(() => {});
+  try {
+    assert.equal(finish.length, 1);
+    const later = queries.invalidateChainReads(client, 1, 'followUp');
+    await new Promise((done) => setImmediate(done));
+    assert.equal(finish.length, 2);
+    finish[1](5n);
+    finish[0](1n);
+    await later;
+    assert.equal(observer.getCurrentResult().data, 5n);
+  } finally {
+    stop();
+    client.clear();
+  }
+});
