@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
-import { Outlet, useHref, useLocation, useNavigate } from 'react-router-dom';
+import { matchPath, Outlet, useHref, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from '@cp0x/pi-ui';
 
 // material-ui
@@ -67,6 +67,7 @@ export default function MainLayout() {
 
   const navigate = useNavigate();
   const location = useLocation();
+  const isHome = location.pathname === '/' || matchPath('/portfolio', location.pathname) !== null;
   const homeHref = useHref('/');
   const currentTabIndex = tabs.findIndex((tab) =>
     tab.match.some((prefix) =>
@@ -101,7 +102,7 @@ export default function MainLayout() {
     // AppShell renders anchors (new-tab links carry their target); a plain click on Home navigates inside the app.
     if (href === homeHref && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      navigate('/');
+      navigate('/', { replace: isHome && location.search === '' && location.hash === '' });
     }
   };
 
