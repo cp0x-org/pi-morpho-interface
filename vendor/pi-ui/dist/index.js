@@ -1,4 +1,4 @@
-import { a as e, i as t, n, o as r, r as i, s as a, t as o } from "./tokens-BVjgToRZ.mjs";
+import { a as e, i as t, n, o as r, r as i, s as a, t as o } from "./tokens-s3T2YOgm.mjs";
 import { Fragment as s, jsx as c, jsxs as l } from "react/jsx-runtime";
 import { useEffect as u, useId as d, useLayoutEffect as f, useRef as p, useState as m, useSyncExternalStore as h } from "react";
 import { createPortal as g } from "react-dom";
@@ -447,7 +447,7 @@ function de({ invalid: e, className: t, placeholder: n = "0", style: r, ...i }) 
 		className: y(k.amount, e && k.amountInvalid, t),
 		style: {
 			...r,
-			...j(a)
+			...fe(a)
 		}
 	});
 }
@@ -464,40 +464,40 @@ function A(e) {
 		tracking: -.6
 	};
 }
-var j = (e) => ({
+var fe = (e) => ({
 	fontSize: `min(${e.size}px, ${(e.size / 3.75).toFixed(2)}vw)`,
 	letterSpacing: e.tracking
 });
-function fe({ value: e, className: t, ...n }) {
+function pe({ value: e, className: t, ...n }) {
 	let r = e ?? "0", i = A(r);
 	return /* @__PURE__ */ c("span", {
 		...n,
 		className: y(k.amountText, e === null && k.amountEmpty, t),
-		style: j(i),
+		style: fe(i),
 		children: r
 	});
 }
-var M = {
+var me = {
 	track: "_track_36j7c_2",
 	knob: "_knob_36j7c_24"
 };
 // src/ui/Switch.tsx
-function pe({ checked: e, onChange: t, disabled: n, ...r }) {
+function he({ checked: e, onChange: t, disabled: n, ...r }) {
 	return /* @__PURE__ */ c("button", {
 		...r,
 		type: "button",
 		role: "switch",
 		"aria-checked": e,
 		disabled: n,
-		className: M.track,
+		className: me.track,
 		onClick: () => t(!e),
 		children: /* @__PURE__ */ c("span", {
-			className: M.knob,
+			className: me.knob,
 			"aria-hidden": "true"
 		})
 	});
 }
-var N = {
+var j = {
 	skeleton: "_skeleton_1ksb8_3",
 	breathe: "_breathe_1ksb8_1",
 	review: "_review_1ksb8_27",
@@ -505,10 +505,10 @@ var N = {
 	footer: "_footer_1ksb8_44"
 };
 // src/ui/Skeleton.tsx
-function P({ width: e = "100%", height: t = 14, radius: n = 8, style: r }) {
+function M({ width: e = "100%", height: t = 14, radius: n = 8, style: r }) {
 	return /* @__PURE__ */ c("span", {
 		"aria-hidden": "true",
-		className: N.skeleton,
+		className: j.skeleton,
 		style: {
 			width: e,
 			height: t,
@@ -517,22 +517,22 @@ function P({ width: e = "100%", height: t = 14, radius: n = 8, style: r }) {
 		}
 	});
 }
-function me({ rows: e = 5, label: t }) {
+function ge({ rows: e = 5, label: t }) {
 	return /* @__PURE__ */ l("div", {
-		className: N.review,
+		className: j.review,
 		"data-testid": "review-loading",
 		role: "status",
 		children: [Array.from({ length: e }, (e, t) => /* @__PURE__ */ l("div", {
-			className: N.row,
-			children: [/* @__PURE__ */ c(P, {
+			className: j.row,
+			children: [/* @__PURE__ */ c(M, {
 				width: t % 2 ? 72 : 88,
 				height: 12
-			}), /* @__PURE__ */ c(P, {
+			}), /* @__PURE__ */ c(M, {
 				width: t % 3 == 0 ? 120 : 96,
 				height: 14
 			})]
 		}, t)), /* @__PURE__ */ l("div", {
-			className: N.footer,
+			className: j.footer,
 			children: [/* @__PURE__ */ c(T, { color: "var(--muted)" }), /* @__PURE__ */ c(x, {
 				variant: "meta",
 				color: "var(--muted)",
@@ -541,32 +541,32 @@ function me({ rows: e = 5, label: t }) {
 		})]
 	});
 }
-var F = {
+var N = {
 	wrap: "_wrap_doceg_5",
 	tip: "_tip_doceg_9",
 	tipIn: "_tipIn_doceg_1",
 	delayed: "_delayed_doceg_33"
-}, I = 8, L = 8;
-function he(e, t, n, r = "top") {
+}, P = 8, F = 8;
+function _e(e, t, n, r = "top") {
 	let i = {
-		top: e.top - I - L,
-		bottom: n.height - e.bottom - I - L
-	}, a = r === "top" ? "bottom" : "top", o = (e) => i[e] >= t.height, s = o(r) || !o(a) && i[r] >= i[a] ? r : a, c = (e.left + e.right) / 2 - t.width / 2, l = Math.max(L, Math.min(c, n.width - L - t.width));
+		top: e.top - P - F,
+		bottom: n.height - e.bottom - P - F
+	}, a = r === "top" ? "bottom" : "top", o = (e) => i[e] >= t.height, s = o(r) || !o(a) && i[r] >= i[a] ? r : a, c = (e.left + e.right) / 2 - t.width / 2, l = Math.max(F, Math.min(c, n.width - F - t.width));
 	return {
 		left: Math.round(l),
-		top: Math.round(s === "top" ? e.top - I - t.height : e.bottom + I),
+		top: Math.round(s === "top" ? e.top - P - t.height : e.bottom + P),
 		side: s
 	};
 }
-var ge = () => typeof window.matchMedia != "function" || window.matchMedia("(hover: hover)").matches;
-function R({ content: e, children: t, side: n = "top", className: r }) {
+var ve = () => typeof window.matchMedia != "function" || window.matchMedia("(hover: hover)").matches;
+function I({ content: e, children: t, side: n = "top", className: r }) {
 	let i = d(), a = p(null), o = p(null), [s, u] = m(!1), [h, _] = m(!1), v = s || h;
 	return f(() => {
 		if (!v) return;
 		let e = () => {
 			let e = o.current, t = a.current;
 			if (!e || !t) return;
-			let r = document.documentElement, i = he(t.getBoundingClientRect(), {
+			let r = document.documentElement, i = _e(t.getBoundingClientRect(), {
 				width: e.offsetWidth,
 				height: e.offsetHeight
 			}, {
@@ -588,10 +588,10 @@ function R({ content: e, children: t, side: n = "top", className: r }) {
 		e
 	]), /* @__PURE__ */ l("span", {
 		ref: a,
-		className: y(F.wrap, r),
+		className: y(N.wrap, r),
 		"aria-describedby": i,
 		onPointerEnter: (e) => {
-			e.pointerType !== "touch" && ge() && u(!0);
+			e.pointerType !== "touch" && ve() && u(!0);
 		},
 		onPointerLeave: () => u(!1),
 		onFocus: () => _(!0),
@@ -608,14 +608,14 @@ function R({ content: e, children: t, side: n = "top", className: r }) {
 			}),
 			v ? g(/* @__PURE__ */ c("span", {
 				ref: o,
-				className: y(F.tip, s && !h && F.delayed),
+				className: y(N.tip, s && !h && N.delayed),
 				"aria-hidden": "true",
 				children: e
 			}), document.body) : null
 		]
 	});
 }
-var z = {
+var L = {
 	tag: "_tag_1tdm6_2",
 	accent: "_accent_1tdm6_16",
 	green: "_green_1tdm6_20",
@@ -624,17 +624,17 @@ var z = {
 	red: "_red_1tdm6_32"
 };
 // src/ui/Tag.tsx
-function B({ children: e, tone: t, title: n }) {
+function R({ children: e, tone: t, title: n }) {
 	let r = /* @__PURE__ */ c("span", {
-		className: y(z.tag, z[t]),
+		className: y(L.tag, L[t]),
 		children: e
 	});
-	return n ? /* @__PURE__ */ c(R, {
+	return n ? /* @__PURE__ */ c(I, {
 		content: n,
 		children: r
 	}) : r;
 }
-var _e = {
+var ye = {
 	best: {
 		tone: "accent",
 		label: "Best"
@@ -660,31 +660,31 @@ var _e = {
 		label: "Check"
 	}
 };
-function ve({ kind: e, children: t, title: n }) {
-	let r = _e[e];
-	return /* @__PURE__ */ c(B, {
+function be({ kind: e, children: t, title: n }) {
+	let r = ye[e];
+	return /* @__PURE__ */ c(R, {
 		tone: r.tone,
 		title: n,
 		children: t ?? r.label
 	});
 }
 // src/ui/breakpoint.ts
-var V = "(min-width: 640px)", H = "(min-width: 1024px)", U = () => typeof window < "u" && typeof window.matchMedia == "function";
-function W() {
-	return !U() || window.matchMedia(H).matches ? "desktop" : window.matchMedia(V).matches ? "tablet" : "phone";
+var z = "(min-width: 640px)", B = "(min-width: 1024px)", V = () => typeof window < "u" && typeof window.matchMedia == "function";
+function H() {
+	return !V() || window.matchMedia(B).matches ? "desktop" : window.matchMedia(z).matches ? "tablet" : "phone";
 }
-function ye(e) {
-	if (!U()) return () => {};
-	let t = [window.matchMedia(V), window.matchMedia(H)];
+function xe(e) {
+	if (!V()) return () => {};
+	let t = [window.matchMedia(z), window.matchMedia(B)];
 	for (let n of t) n.addEventListener("change", e);
 	return () => {
 		for (let n of t) n.removeEventListener("change", e);
 	};
 }
-function G() {
-	return h(ye, W, () => "desktop");
+function U() {
+	return h(xe, H, () => "desktop");
 }
-var K = { srOnly: "_srOnly_1i8rd_2" }, q = {
+var W = { srOnly: "_srOnly_1i8rd_2" }, G = {
 	overlay: "_overlay_w07kx_3",
 	dialog: "_dialog_w07kx_10",
 	drawer: "_drawer_w07kx_26",
@@ -704,12 +704,12 @@ var K = { srOnly: "_srOnly_1i8rd_2" }, q = {
 	grabber: "_grabber_w07kx_135"
 };
 // src/ui/Sheet.tsx
-function be(e, t) {
+function Se(e, t) {
 	return (n) => {
 		!n && !e && t();
 	};
 }
-function xe() {
+function Ce() {
 	let e = p(null);
 	return {
 		capture() {
@@ -722,24 +722,24 @@ function xe() {
 		}
 	};
 }
-function Se(e) {
-	return G() === "phone" ? /* @__PURE__ */ c(we, { ...e }) : /* @__PURE__ */ c(Ce, { ...e });
+function we(e) {
+	return U() === "phone" ? /* @__PURE__ */ c(Ee, { ...e }) : /* @__PURE__ */ c(Te, { ...e });
 }
-function Ce({ open: e, onClose: t, onClosed: n, label: r, locked: i, width: a, placement: o = "dialog", flush: s, initialFocus: u, children: d, ...f }) {
+function Te({ open: e, onClose: t, onClosed: n, label: r, locked: i, width: a, placement: o = "dialog", flush: s, initialFocus: u, children: d, ...f }) {
 	let p = (e) => {
 		i && e.preventDefault();
-	}, m = a ? { "--sheet-width": `${a}px` } : void 0, h = xe();
+	}, m = a ? { "--sheet-width": `${a}px` } : void 0, h = Ce();
 	return /* @__PURE__ */ c(_.Root, {
 		open: e,
-		onOpenChange: be(i, t),
+		onOpenChange: Se(i, t),
 		children: /* @__PURE__ */ l(_.Portal, { children: [/* @__PURE__ */ c(_.Overlay, {
-			className: q.overlay,
+			className: G.overlay,
 			"data-testid": "sheet-backdrop"
 		}), /* @__PURE__ */ l(_.Content, {
 			"data-testid": f["data-testid"],
 			"aria-modal": "true",
 			"aria-describedby": void 0,
-			className: y(q.dialog, o === "drawer" && q.drawer, o === "dialog" && s && q.dialogFull),
+			className: y(G.dialog, o === "drawer" && G.drawer, o === "dialog" && s && G.dialogFull),
 			style: m,
 			onEscapeKeyDown: p,
 			onPointerDownOutside: p,
@@ -751,30 +751,30 @@ function Ce({ open: e, onClose: t, onClosed: n, label: r, locked: i, width: a, p
 				h.restore(e), n?.();
 			},
 			children: [/* @__PURE__ */ c(_.Title, {
-				className: K.srOnly,
+				className: W.srOnly,
 				children: r
 			}), /* @__PURE__ */ c("div", {
-				className: s ? q.flush : q.body,
+				className: s ? G.flush : G.body,
 				children: d
 			})]
 		})] })
 	});
 }
-function we({ open: e, onClose: t, onClosed: n, label: r, locked: i, phoneHeight: a = "tall", flush: o, children: s, ...u }) {
-	let d = p(null), f = xe();
+function Ee({ open: e, onClose: t, onClosed: n, label: r, locked: i, phoneHeight: a = "tall", flush: o, children: s, ...u }) {
+	let d = p(null), f = Ce();
 	return /* @__PURE__ */ c(v.Root, {
 		open: e,
-		onOpenChange: be(i, t),
+		onOpenChange: Se(i, t),
 		dismissible: !i,
 		children: /* @__PURE__ */ l(v.Portal, { children: [/* @__PURE__ */ c(v.Overlay, {
-			className: q.overlay,
+			className: G.overlay,
 			"data-testid": "sheet-backdrop"
 		}), /* @__PURE__ */ l(v.Content, {
 			ref: d,
 			"data-testid": u["data-testid"],
 			"aria-modal": "true",
 			"aria-describedby": void 0,
-			className: y(q.bottom, q[a]),
+			className: y(G.bottom, G[a]),
 			onOpenAutoFocus: (e) => {
 				f.capture(), e.preventDefault(), d.current?.focus({ preventScroll: !0 });
 			},
@@ -783,22 +783,22 @@ function we({ open: e, onClose: t, onClosed: n, label: r, locked: i, phoneHeight
 			},
 			children: [
 				/* @__PURE__ */ c("div", {
-					className: q.grabber,
+					className: G.grabber,
 					"aria-hidden": "true"
 				}),
 				/* @__PURE__ */ c(v.Title, {
-					className: K.srOnly,
+					className: W.srOnly,
 					children: r
 				}),
 				/* @__PURE__ */ c("div", {
-					className: o ? q.flush : q.body,
+					className: o ? G.flush : G.body,
 					children: s
 				})
 			]
 		})] })
 	});
 }
-var J = {
+var K = {
 	header: "_header_yfvdm_2",
 	headerIcon: "_headerIcon_yfvdm_9",
 	headerText: "_headerText_yfvdm_18",
@@ -822,14 +822,14 @@ var J = {
 	reviewMain: "_reviewMain_yfvdm_171",
 	reviewBadge: "_reviewBadge_yfvdm_178",
 	right: "_right_yfvdm_182"
-}, Te = {
+}, De = {
 	green: "var(--green)",
 	amber: "var(--amber)",
 	red: "var(--red)"
 };
-function Ee({ title: e, sub: t, icon: n, onClose: r, onBack: i }) {
+function Oe({ title: e, sub: t, icon: n, onClose: r, onBack: i }) {
 	return /* @__PURE__ */ l("div", {
-		className: J.header,
+		className: K.header,
 		children: [
 			i ? /* @__PURE__ */ c(D, {
 				icon: "back",
@@ -841,16 +841,16 @@ function Ee({ title: e, sub: t, icon: n, onClose: r, onBack: i }) {
 				"data-testid": "sheet-back"
 			}) : null,
 			n ? /* @__PURE__ */ c("span", {
-				className: J.headerIcon,
+				className: K.headerIcon,
 				children: n
 			}) : null,
 			/* @__PURE__ */ l("div", {
-				className: J.headerText,
+				className: K.headerText,
 				children: [/* @__PURE__ */ c(x, {
 					as: "h2",
 					variant: "title",
 					lines: 1,
-					className: J.headerTitle,
+					className: K.headerTitle,
 					children: e
 				}), t ? /* @__PURE__ */ c(x, {
 					variant: "meta",
@@ -871,45 +871,45 @@ function Ee({ title: e, sub: t, icon: n, onClose: r, onBack: i }) {
 		]
 	});
 }
-function De({ tiles: e }) {
+function ke({ tiles: e }) {
 	return /* @__PURE__ */ c("div", {
-		className: J.tiles,
+		className: K.tiles,
 		children: e.map((e) => /* @__PURE__ */ l("div", {
-			className: J.tile,
+			className: K.tile,
 			children: [/* @__PURE__ */ c(x, {
 				variant: "caps",
 				color: "var(--muted)",
-				className: J.tileKey,
+				className: K.tileKey,
 				children: e.k
 			}), /* @__PURE__ */ l("div", {
-				className: J.tileValueRow,
+				className: K.tileValueRow,
 				children: [/* @__PURE__ */ c(x, {
 					weight: 600,
 					tabular: !0,
 					lines: 1,
 					selectable: !0,
-					className: J.tileValue,
-					color: e.tone ? Te[e.tone] : void 0,
+					className: K.tileValue,
+					color: e.tone ? De[e.tone] : void 0,
 					children: e.v
 				}), e.action]
 			})]
 		}, e.k))
 	});
 }
-function Oe({ facts: e }) {
+function Ae({ facts: e }) {
 	return /* @__PURE__ */ c("dl", {
-		className: J.facts,
+		className: K.facts,
 		children: e.map((e) => /* @__PURE__ */ l("div", {
-			className: J.fact,
+			className: K.fact,
 			children: [/* @__PURE__ */ c("dt", {
-				className: J.factKey,
+				className: K.factKey,
 				children: /* @__PURE__ */ c(x, {
 					variant: "small",
 					color: "var(--muted)",
 					children: e.k
 				})
 			}), /* @__PURE__ */ c("dd", {
-				className: J.factValue,
+				className: K.factValue,
 				children: /* @__PURE__ */ c(x, {
 					variant: "small",
 					selectable: !0,
@@ -919,22 +919,22 @@ function Oe({ facts: e }) {
 		}, e.k))
 	});
 }
-function ke({ rows: e, compact: t }) {
+function je({ rows: e, compact: t }) {
 	return /* @__PURE__ */ c("dl", {
-		className: y(J.review, t && J.compact),
+		className: y(K.review, t && K.compact),
 		children: e.map((e) => /* @__PURE__ */ l("div", {
-			className: J.reviewRow,
+			className: K.reviewRow,
 			children: [/* @__PURE__ */ l("dt", {
-				className: J.reviewKey,
+				className: K.reviewKey,
 				children: [/* @__PURE__ */ c(x, {
 					variant: "small",
 					color: "var(--muted)",
 					children: e.k
-				}), e.tip ? /* @__PURE__ */ c(R, {
+				}), e.tip ? /* @__PURE__ */ c(I, {
 					content: e.tip,
 					children: /* @__PURE__ */ c("button", {
 						type: "button",
-						className: J.info,
+						className: K.info,
 						"aria-label": `About ${e.k.toLowerCase()}`,
 						children: /* @__PURE__ */ c(w, {
 							name: "info",
@@ -943,24 +943,24 @@ function ke({ rows: e, compact: t }) {
 					})
 				}) : null]
 			}), /* @__PURE__ */ l("dd", {
-				className: J.reviewValue,
+				className: K.reviewValue,
 				children: [/* @__PURE__ */ l("span", {
-					className: J.reviewValueLine,
+					className: K.reviewValueLine,
 					children: [
 						/* @__PURE__ */ l("span", {
-							className: J.reviewMain,
+							className: K.reviewMain,
 							children: [e.icon, /* @__PURE__ */ c(x, {
 								variant: "small",
 								tabular: !0,
 								selectable: !0,
 								color: e.color,
-								className: J.right,
+								className: K.right,
 								"data-testid": e.testId,
 								children: e.v
 							})]
 						}),
 						e.badge ? /* @__PURE__ */ c("span", {
-							className: J.reviewBadge,
+							className: K.reviewBadge,
 							children: e.badge
 						}) : null,
 						e.note ? /* @__PURE__ */ c(x, {
@@ -968,7 +968,7 @@ function ke({ rows: e, compact: t }) {
 							tabular: !0,
 							selectable: !0,
 							color: "var(--dim)",
-							className: J.right,
+							className: K.right,
 							children: e.note
 						}) : null
 					]
@@ -977,44 +977,44 @@ function ke({ rows: e, compact: t }) {
 					tabular: !0,
 					selectable: !0,
 					color: "var(--dim)",
-					className: J.right,
+					className: K.right,
 					children: e.sub
 				}) : null]
 			})]
 		}, e.k))
 	});
 }
-var Ae = {
+var Me = {
 	chip: "_chip_16pv1_3",
 	sm: "_sm_16pv1_25",
 	md: "_md_16pv1_35"
 };
 // src/ui/Chip.tsx
-function je({ label: e, size: t = "md", className: n, type: r = "button", ...i }) {
+function Ne({ label: e, size: t = "md", className: n, type: r = "button", ...i }) {
 	return /* @__PURE__ */ c("button", {
 		...i,
 		type: r,
-		className: y(Ae.chip, Ae[t], n),
+		className: y(Me.chip, Me[t], n),
 		children: e
 	});
 }
 // src/ui/CopyButton.tsx
-async function Me(e) {
+async function Pe(e) {
 	try {
 		return navigator.clipboard?.writeText ? (await navigator.clipboard.writeText(e), !0) : !1;
 	} catch {
 		return !1;
 	}
 }
-function Ne({ value: e, label: t, size: n = 32, ...r }) {
+function Fe({ value: e, label: t, size: n = 32, ...r }) {
 	let [i, a] = m("idle"), o = p(void 0);
 	u(() => () => clearTimeout(o.current), []);
 	let d = () => {
-		Me(e).then((e) => {
+		Pe(e).then((e) => {
 			a(e ? "copied" : "failed"), clearTimeout(o.current), o.current = setTimeout(() => a("idle"), 1600);
 		});
 	}, f = i === "copied" ? "Copied" : i === "failed" ? "Couldn't copy — select the text instead" : "", h = r["aria-label"] ?? "Copy";
-	return /* @__PURE__ */ l(s, { children: [t ? /* @__PURE__ */ c(je, {
+	return /* @__PURE__ */ l(s, { children: [t ? /* @__PURE__ */ c(Ne, {
 		label: i === "copied" ? "Copied" : t,
 		onClick: d,
 		"data-testid": r["data-testid"],
@@ -1029,13 +1029,13 @@ function Ne({ value: e, label: t, size: n = 32, ...r }) {
 		onClick: d,
 		"data-testid": r["data-testid"]
 	}), /* @__PURE__ */ c("span", {
-		className: K.srOnly,
+		className: W.srOnly,
 		role: "status",
 		"aria-live": "polite",
 		children: f
 	})] });
 }
-var Y = {
+var q = {
 	region: "_region_1kh1y_2",
 	toast: "_toast_1kh1y_23",
 	toastIn: "_toastIn_1kh1y_1",
@@ -1043,40 +1043,40 @@ var Y = {
 	green: "_green_1kh1y_46",
 	amber: "_amber_1kh1y_49",
 	red: "_red_1kh1y_52"
-}, X = [], Pe = 1, Z = /* @__PURE__ */ new Set();
-function Fe(e) {
-	X = e;
-	for (let e of Z) e();
+}, J = [], Ie = 1, Y = /* @__PURE__ */ new Set();
+function Le(e) {
+	J = e;
+	for (let e of Y) e();
 }
-function Ie(e, t = {}) {
-	let n = Pe++;
-	return Fe([...X, {
+function Re(e, t = {}) {
+	let n = Ie++;
+	return Le([...J, {
 		id: n,
 		text: e,
 		tone: t.tone ?? "accent"
-	}].slice(-3)), setTimeout(() => Le(n), t.ms ?? 2400), n;
+	}].slice(-3)), setTimeout(() => ze(n), t.ms ?? 2400), n;
 }
-function Le(e) {
-	X.some((t) => t.id === e) && Fe(X.filter((t) => t.id !== e));
+function ze(e) {
+	J.some((t) => t.id === e) && Le(J.filter((t) => t.id !== e));
 }
-var Re = (e) => (Z.add(e), () => Z.delete(e)), ze = () => X;
-function Be() {
-	let e = h(Re, ze, ze);
+var Be = (e) => (Y.add(e), () => Y.delete(e)), X = () => J;
+function Ve() {
+	let e = h(Be, X, X);
 	return /* @__PURE__ */ c("div", {
-		className: Y.region,
+		className: q.region,
 		role: "status",
 		"aria-live": "polite",
 		children: e.map((e) => /* @__PURE__ */ l("div", {
-			className: Y.toast,
+			className: q.toast,
 			children: [/* @__PURE__ */ c("span", {
-				className: y(Y.dot, e.tone !== "accent" && Y[e.tone]),
+				className: y(q.dot, e.tone !== "accent" && q[e.tone]),
 				"aria-hidden": "true"
 			}), e.text]
 		}, e.id))
 	});
 }
 // src/shell/Cp0xLogo.tsx
-function Ve() {
+function He() {
 	return /* @__PURE__ */ l("svg", {
 		width: 1386 / 26,
 		height: "22",
@@ -1104,27 +1104,31 @@ function Ve() {
 		]
 	});
 }
-var Q = {
-	shell: "_shell_12pym_1",
-	header: "_header_12pym_10",
-	brand: "_brand_12pym_46",
-	wordmark: "_wordmark_12pym_53",
-	product: "_product_12pym_57",
-	desktopNav: "_desktopNav_12pym_67",
-	navLink: "_navLink_12pym_73",
-	footer: "_footer_12pym_90",
-	address: "_address_12pym_91",
-	actions: "_actions_12pym_96",
-	mobileNav: "_mobileNav_12pym_104",
-	menu: "_menu_12pym_108",
-	main: "_main_12pym_141",
-	footerRow: "_footerRow_12pym_154",
-	footerItem: "_footerItem_12pym_163",
-	separator: "_separator_12pym_174",
-	socials: "_socials_12pym_179",
-	copied: "_copied_12pym_208",
-	copyFailed: "_copyFailed_12pym_213"
-}, He = {
+var Z = {
+	shell: "_shell_fcpzg_1",
+	header: "_header_fcpzg_10",
+	brand: "_brand_fcpzg_46",
+	wordmark: "_wordmark_fcpzg_53",
+	product: "_product_fcpzg_57",
+	desktopNav: "_desktopNav_fcpzg_67",
+	navLink: "_navLink_fcpzg_73",
+	footer: "_footer_fcpzg_90",
+	address: "_address_fcpzg_91",
+	actions: "_actions_fcpzg_96",
+	mobileNav: "_mobileNav_fcpzg_104",
+	menu: "_menu_fcpzg_108",
+	main: "_main_fcpzg_141",
+	footerRow: "_footerRow_fcpzg_154",
+	footerItem: "_footerItem_fcpzg_163",
+	separator: "_separator_fcpzg_174",
+	socials: "_socials_fcpzg_179",
+	copied: "_copied_fcpzg_208",
+	donation: "_donation_fcpzg_215",
+	copyFailed: "_copyFailed_fcpzg_225"
+}, Q = {
+	target: "_blank",
+	rel: "noopener noreferrer"
+}, Ue = {
 	menu: "Menu",
 	closeMenu: "Close menu",
 	nav: "Primary",
@@ -1132,16 +1136,18 @@ var Q = {
 	copyFailed: "Copy failed: select the address and copy it",
 	copyAddress: (e) => `Copy ${e} address`
 };
-function Ue({ nav: e, onSelect: t }) {
-	return e.map(({ label: e, href: n, active: r }) => /* @__PURE__ */ c("a", {
-		className: Q.navLink,
-		href: n,
-		"aria-current": r ? "page" : void 0,
-		onClick: t,
+function We({ nav: e, labels: t, onSelect: n }) {
+	return e.map(({ label: e, href: r, active: i, newTab: a }) => /* @__PURE__ */ c("a", {
+		className: Z.navLink,
+		href: r,
+		...a ? Q : {},
+		"aria-label": a && t.newTab ? t.newTab(e) : void 0,
+		"aria-current": i ? "page" : void 0,
+		onClick: n,
 		children: e
-	}, `${n}:${e}`));
+	}, `${r}:${e}`));
 }
-function We({ nav: e, labels: t }) {
+function Ge({ nav: e, labels: t }) {
 	let [n, r] = m(!1), i = d(), a = p(null), o = p(null);
 	return u(() => {
 		if (!n) return;
@@ -1160,7 +1166,7 @@ function We({ nav: e, labels: t }) {
 			window.removeEventListener("keydown", e), document.removeEventListener("focusin", i), document.removeEventListener("pointerdown", t);
 		};
 	}, [n]), /* @__PURE__ */ l("div", {
-		className: Q.mobileNav,
+		className: Z.mobileNav,
 		children: [/* @__PURE__ */ c(D, {
 			icon: "menu",
 			size: 40,
@@ -1173,18 +1179,19 @@ function We({ nav: e, labels: t }) {
 		}), /* @__PURE__ */ c("nav", {
 			ref: o,
 			id: i,
-			className: Q.menu,
+			className: Z.menu,
 			"aria-label": t.nav,
 			hidden: !n,
-			children: /* @__PURE__ */ c(Ue, {
+			children: /* @__PURE__ */ c(We, {
 				nav: e,
+				labels: t,
 				onSelect: () => r(!1)
 			})
 		})]
 	});
 }
-var Ge = 1500, $ = 4e3;
-function Ke({ label: e, address: t, labels: n }) {
+var Ke = 1500, $ = 4e3;
+function qe({ label: e, address: t, labels: n }) {
 	let [r, i] = m(null), a = p(null);
 	u(() => {
 		if (r === null) return;
@@ -1214,60 +1221,66 @@ function Ke({ label: e, address: t, labels: n }) {
 			}
 			i({
 				status: "copied",
-				until: Date.now() + Ge
+				until: Date.now() + Ke
 			});
 		}
 	}
 	let d = r === null ? "" : r.status === "copied" ? n.copied : n.copyFailed;
-	return /* @__PURE__ */ l("span", { children: [
-		e,
-		" ",
-		/* @__PURE__ */ c("button", {
-			ref: a,
-			type: "button",
-			className: Q.address,
-			title: n.copyAddress(e),
-			onClick: s,
-			children: t
-		}),
-		/* @__PURE__ */ c("span", {
-			className: y(Q.copied, r?.status === "failed" && Q.copyFailed),
-			role: "status",
-			children: d
-		})
-	] });
+	return /* @__PURE__ */ l("span", {
+		className: Z.donation,
+		children: [
+			e,
+			" ",
+			/* @__PURE__ */ c("button", {
+				ref: a,
+				type: "button",
+				className: Z.address,
+				title: n.copyAddress(e),
+				onClick: s,
+				children: t
+			}),
+			/* @__PURE__ */ c("span", {
+				className: y(Z.copied, r?.status === "failed" && Z.copyFailed),
+				role: "status",
+				children: d
+			})
+		]
+	});
 }
-function qe({ footerLinks: e = [], donate: t = [], socials: n = [], labels: r }) {
+function Je({ footerLinks: e = [], donate: t = [], socials: n = [], labels: r }) {
 	let i = /* @__PURE__ */ c("span", {
-		className: Q.separator,
+		className: Z.separator,
 		"aria-hidden": "true",
 		children: " · "
 	});
 	return /* @__PURE__ */ c("footer", {
-		className: Q.footer,
+		className: Z.footer,
 		children: /* @__PURE__ */ l("div", {
-			className: Q.footerRow,
+			className: Z.footerRow,
 			children: [
-				e.map(({ label: r, href: a }, o) => /* @__PURE__ */ l("span", {
-					className: Q.footerItem,
+				e.map(({ label: a, href: o, newTab: s }, u) => /* @__PURE__ */ l("span", {
+					className: Z.footerItem,
 					children: [/* @__PURE__ */ c("a", {
-						href: a,
-						children: r
-					}), (o < e.length - 1 || t.length > 0 || n.length > 0) && i]
-				}, `link:${a}:${r}`)),
+						href: o,
+						...s ? Q : {},
+						"aria-label": s && r.newTab ? r.newTab(a) : void 0,
+						children: a
+					}), (u < e.length - 1 || t.length > 0 || n.length > 0) && i]
+				}, `link:${o}:${a}`)),
 				t.map(({ label: e, address: a }, o) => /* @__PURE__ */ l("span", {
-					className: Q.footerItem,
-					children: [/* @__PURE__ */ c(Ke, {
+					className: Z.footerItem,
+					children: [/* @__PURE__ */ c(qe, {
 						label: e,
 						address: a,
 						labels: r
 					}), (o < t.length - 1 || n.length > 0) && i]
 				}, `donate:${e}:${a}`)),
 				n.length > 0 && /* @__PURE__ */ c("span", {
-					className: Q.socials,
+					className: Z.socials,
 					children: n.map(({ label: e, href: t, icon: n }) => /* @__PURE__ */ c("a", {
 						href: t,
-						"aria-label": e,
+						"aria-label": r.newTab ? r.newTab(e) : e,
+						...Q,
 						children: n
 					}, `${t}:${e}`))
 				})
@@ -1275,33 +1288,43 @@ function qe({ footerLinks: e = [], donate: t = [], socials: n = [], labels: r })
 		})
 	});
 }
-function Je({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i, donate: a, socials: o, labels: s = He, children: u }) {
-	let d = G() === "phone";
-	return /* @__PURE__ */ l("div", {
-		className: Q.shell,
+function Ye({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i, donate: a, socials: o, labels: s = Ue, children: d }) {
+	let f = U() !== "desktop", m = p(null), h = p(null);
+	return u(() => {
+		let e = m.current, t = h.current;
+		if (!e || !t || typeof ResizeObserver > "u") return;
+		let n = () => e.style.setProperty("--pi-shell-header-h", t.offsetHeight + "px"), r = new ResizeObserver(n);
+		return r.observe(t), n(), () => r.disconnect();
+	}, []), /* @__PURE__ */ l("div", {
+		ref: m,
+		className: Z.shell,
 		children: [
 			/* @__PURE__ */ l("header", {
-				className: Q.header,
+				ref: h,
+				className: Z.header,
 				children: [
 					/* @__PURE__ */ l("div", {
-						className: Q.brand,
+						className: Z.brand,
 						children: [/* @__PURE__ */ c("a", {
-							className: Q.wordmark,
+							className: Z.wordmark,
 							href: t,
-							children: /* @__PURE__ */ c(Ve, {})
+							children: /* @__PURE__ */ c(He, {})
 						}), /* @__PURE__ */ c("span", {
-							className: Q.product,
+							className: Z.product,
 							children: e
 						})]
 					}),
-					!d && /* @__PURE__ */ c("nav", {
-						className: Q.desktopNav,
+					!f && /* @__PURE__ */ c("nav", {
+						className: Z.desktopNav,
 						"aria-label": s.nav,
-						children: /* @__PURE__ */ c(Ue, { nav: n })
+						children: /* @__PURE__ */ c(We, {
+							nav: n,
+							labels: s
+						})
 					}),
 					/* @__PURE__ */ l("div", {
-						className: Q.actions,
-						children: [r, d && /* @__PURE__ */ c(We, {
+						className: Z.actions,
+						children: [r, f && /* @__PURE__ */ c(Ge, {
 							nav: n,
 							labels: s
 						})]
@@ -1309,10 +1332,10 @@ function Je({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i,
 				]
 			}),
 			/* @__PURE__ */ c("main", {
-				className: Q.main,
-				children: u
+				className: Z.main,
+				children: d
 			}),
-			/* @__PURE__ */ c(qe, {
+			/* @__PURE__ */ c(Je, {
 				footerLinks: i,
 				donate: a,
 				socials: o,
@@ -1321,4 +1344,4 @@ function Je({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i,
 		]
 	});
 }
-export { de as AmountInput, fe as AmountText, Je as AppShell, ve as Badge, ie as Button, oe as Card, je as Chip, Ne as CopyButton, ce as Divider, Oe as Facts, ue as Field, se as Glass, te as ICON_NAMES, w as Icon, D as IconButton, ae as LinkButton, me as ReviewSkeleton, Se as Sheet, Ee as SheetHeader, P as Skeleton, T as Spinner, pe as Switch, B as Tag, x as Text, De as Tiles, Be as Toaster, R as Tooltip, ke as TxReviewCard, A as amountFontSize, o as colors, W as currentBreakpoint, Le as dismissToast, n as fontWeights, i as radius, t as shadow, e as sheetBackground, Ie as showToast, r as space, a as type, G as useBreakpoint };
+export { de as AmountInput, pe as AmountText, Ye as AppShell, be as Badge, ie as Button, oe as Card, Ne as Chip, Fe as CopyButton, ce as Divider, Ae as Facts, ue as Field, se as Glass, te as ICON_NAMES, w as Icon, D as IconButton, ae as LinkButton, ge as ReviewSkeleton, we as Sheet, Oe as SheetHeader, M as Skeleton, T as Spinner, he as Switch, R as Tag, x as Text, ke as Tiles, Ve as Toaster, I as Tooltip, je as TxReviewCard, A as amountFontSize, o as colors, H as currentBreakpoint, ze as dismissToast, n as fontWeights, i as radius, t as shadow, e as sheetBackground, Re as showToast, r as space, a as type, U as useBreakpoint };

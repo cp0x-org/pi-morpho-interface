@@ -3,6 +3,7 @@ type NavLink = {
     label: string;
     href: string;
     active?: boolean;
+    newTab?: boolean;
 };
 /** Translated strings of the shell's own controls; the interface passes its own language. */
 export interface ShellLabels {
@@ -12,6 +13,8 @@ export interface ShellLabels {
     copied: string;
     copyFailed: string;
     copyAddress: (label: string) => string;
+    /** Accessible name of a link that opens a new tab, e.g. "Referrals (opens in a new tab)". */
+    newTab?: (label: string) => string;
 }
 export interface AppShellProps {
     product: string;
@@ -21,6 +24,7 @@ export interface AppShellProps {
     footerLinks?: {
         label: string;
         href: string;
+        newTab?: boolean;
     }[];
     donate?: {
         label: string;

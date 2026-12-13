@@ -1,5 +1,5 @@
-import { i as e, r as t } from "./design-BBeypmLN.mjs";
-import { i as n, r, t as i } from "./tokens-BVjgToRZ.mjs";
+import { a as e, r as t } from "./design-BnlYMiEM.mjs";
+import { i as n, r, t as i } from "./tokens-s3T2YOgm.mjs";
 // src/rainbowkit/index.ts
 var a = {
 	colors: {

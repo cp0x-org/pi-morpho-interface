@@ -34,11 +34,16 @@ const SectionTab = styled(Tab)({
   whiteSpace: 'nowrap',
   textTransform: 'none',
   minWidth: 0,
+  maxWidth: 'none',
   paddingInline: 'clamp(12px, 3vw, 24px)',
   color: 'var(--muted)',
   '&.Mui-selected, &.Mui-selected:hover': {
     color: 'var(--ink)',
     backgroundColor: 'var(--accent-bg)'
+  },
+  '@media (max-width: 599.95px)': {
+    fontSize: 'var(--t-body-size)',
+    paddingInline: 'clamp(8px, 2.5vw, 24px)'
   }
 });
 
@@ -75,9 +80,10 @@ export default function MainLayout() {
     navigate(tabs[newValue].path);
   };
 
-  const nav = menuItems.map(({ titleId, href }) => ({
+  const nav = menuItems.map(({ titleId, href, opensInNewTab }) => ({
     label: intl.formatMessage({ id: titleId }),
-    href: href === '/' ? homeHref : href
+    href: href === '/' ? homeHref : href,
+    newTab: opensInNewTab === true
   }));
   const socialLinks = socials.map(({ labelId, ...social }) => ({ ...social, label: intl.formatMessage({ id: labelId }) }));
   const localizedFooterLinks = footerLinks.map(({ href, label, labelId }) => ({
@@ -92,11 +98,7 @@ export default function MainLayout() {
     if (!link || shellSection?.parentElement?.parentElement !== event.currentTarget) return;
 
     const href = link.getAttribute('href');
-    // AppShell renders anchors. Preserve link targets and route Home through React Router.
-    if (menuItems.some((item) => item.opensInNewTab && item.href === href) || socials.some((item) => item.href === href)) {
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-    }
+    // AppShell renders anchors (new-tab links carry their target); a plain click on Home navigates inside the app.
     if (href === homeHref && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
       navigate('/');
@@ -171,11 +173,8 @@ export default function MainLayout() {
             value={currentTabIndex === -1 ? false : currentTabIndex}
             onChange={handleChange}
             centered={!downSM}
-            variant={downSM ? 'scrollable' : 'standard'}
-            scrollButtons={downSM ? 'auto' : false}
-            allowScrollButtonsMobile
             aria-label={intl.formatMessage({ id: 'nav.mainSections' })}
-            sx={{ width: 'fit-content', maxWidth: '100%', mx: 'auto' }}
+            sx={{ width: 'fit-content', maxWidth: '100%', mx: 'auto', '& .MuiTabs-list': { flexWrap: 'wrap', justifyContent: 'center' } }}
           >
             {tabs.map((tab, index) => (
               <SectionTab
