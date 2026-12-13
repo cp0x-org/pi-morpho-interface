@@ -1,52 +1,128 @@
 import { ApiUrls } from './constants';
 
-export interface UthOracleFormula {
-  left: string;
-  symbolic_steps: string[];
-  numeric_steps: string[];
-  result: string | null;
-  result_unit: string | null;
-  result_display_unit?: string | null;
-  unit_derivation?: string;
-}
+export type UthOracleValue = string | number | null;
 
-export interface UthOracleNode {
-  id: string;
+export interface UthOracleAsset {
+  symbol?: string | null;
   address?: string | null;
-  contract_name?: string | null;
-  current_value?: string | number | null;
-  value_unit?: string | null;
 }
 
-export interface UthOracleStructure {
-  root_node_id: string;
-  nodes: UthOracleNode[] | Record<string, UthOracleNode>;
-  edges: Array<{ from: string; to: string }>;
+export interface UthOracleParameter {
+  label: string;
+  value?: UthOracleValue;
+  display?: string | null;
+  value_display?: string | null;
 }
 
-export interface UthOraclePriceExpression {
-  operation?: string;
-  node_id?: string;
-  label?: string;
-  value?: string | number | null;
-  value_unit?: string | null;
-  edge_label?: string;
-  edge_relation?: string;
-  selector_role?: string;
-  active?: boolean;
-  binding_node_id?: string;
-  selected_node_id?: string;
-  numerator?: UthOraclePriceExpression[];
-  denominator?: UthOraclePriceExpression[];
-  children?: UthOraclePriceExpression[];
-  child?: UthOraclePriceExpression | null;
+export interface UthOraclePrice {
+  observed?: UthOracleValue;
+  derived?: UthOracleValue;
+  observed_basis?: string | null;
+  derived_basis?: string | null;
+  observed_block?: UthOracleValue;
+  derived_block?: UthOracleValue;
+  [key: string]: unknown;
+}
+
+export interface UthOracleConstructionFormula {
+  symbolic?: string | string[] | null;
+  numeric?: string | string[] | null;
+  result?: UthOracleValue;
+  unit?: string | null;
+  basis?: string | null;
+  block?: UthOracleValue;
+  [key: string]: unknown;
+}
+
+export interface UthOracleFreshness {
+  status?: string | null;
+  block?: UthOracleValue;
+  analysis_block?: UthOracleValue;
+  value_block?: UthOracleValue;
+  refreshed_at?: string | null;
+  [key: string]: unknown;
+}
+
+export interface UthOracleConstructionRow {
+  id: string;
+  parent_id?: string | null;
+  depth?: number;
+  relation?: string | null;
+  asset_role?: string | null;
+  label?: string | null;
+  mechanism_label?: string | null;
+  mechanism?: string | null;
+  operation?: string | null;
+  address?: string | null;
+  node_id?: string | null;
+  provider?: string | { name?: string | null; address?: string | null; url?: string | null } | null;
+  parameters?: UthOracleParameter[] | Record<string, UthOracleValue> | null;
+  value?: UthOracleValue;
+  unit?: string | null;
+  value_basis?: string | null;
+  value_block?: UthOracleValue;
+  active?: boolean | null;
+  binding?: 'binding' | 'non_binding' | 'tied' | 'unknown' | null;
+  partial?: boolean | string | null;
+  reference_row_id?: string | null;
+  notes?: string | string[] | null;
+  [key: string]: unknown;
+}
+
+export interface UthOraclePriceConstruction {
+  schema_version: number;
+  assets?: { base?: UthOracleAsset | null; quote?: UthOracleAsset | null };
+  price?: UthOraclePrice;
+  formula?: UthOracleConstructionFormula;
+  freshness?: UthOracleFreshness;
+  rows?: UthOracleConstructionRow[];
+  notes?: string | string[] | null;
   [key: string]: unknown;
 }
 
 export interface UthOracleResponse {
   status: 'ready' | 'pending' | 'no_snapshot' | 'not_contract' | 'unsupported' | string;
-  job?: { retry_after_seconds?: number } | null;
-  latest_trace?: { analysis?: { price_explanation?: { formula?: UthOracleFormula }; price_expression?: UthOraclePriceExpression | null; oracle_structure?: UthOracleStructure } } | null;
+  job?: { retry_after_seconds?: number; retrace_pending?: boolean } | null;
+  latest_trace?: { analysis?: { price_construction?: UthOraclePriceConstruction | null } } | null;
+}
+
+/** Display a decimal value to ten significant digits without converting it to Number. */
+export function formatOracleValue(value: UthOracleValue | undefined, significantDigits = 10): string | null {
+  if (value === null || value === undefined || value === '') return null;
+  const exact = String(value).trim();
+  if (!exact) return null;
+  const match = exact.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
+  if (!match || (!match[2] && !match[3])) return exact;
+
+  const sign = match[1];
+  let digits = `${match[2]}${match[3] ?? ''}`;
+  let decimalPosition = BigInt(match[2].length) + BigInt(match[4] ?? 0);
+  const leadingZeroCount = digits.match(/^0*/)?.[0].length ?? 0;
+  digits = digits.slice(leadingZeroCount);
+  decimalPosition -= BigInt(leadingZeroCount);
+  if (!digits) return '0';
+
+  if (digits.length > significantDigits) {
+    const rounded = BigInt(digits.slice(0, significantDigits)) + (digits[significantDigits] >= '5' ? 1n : 0n);
+    const roundedDigits = rounded.toString();
+    if (roundedDigits.length > significantDigits) {
+      digits = roundedDigits;
+      decimalPosition += 1n;
+    } else {
+      digits = roundedDigits;
+    }
+  }
+  digits = digits.replace(/0+$/, '') || '0';
+
+  const exponent = decimalPosition - 1n;
+  if (exponent > 12n || exponent < -6n) {
+    const mantissa = digits.length > 1 ? `${digits[0]}.${digits.slice(1)}` : digits;
+    return `${sign}${mantissa}e${exponent}`;
+  }
+  const decimalPositionNumber = Number(decimalPosition);
+  if (decimalPosition <= 0n) return `${sign}0.${'0'.repeat(-decimalPositionNumber)}${digits}`;
+  if (decimalPositionNumber >= digits.length) return `${sign}${digits}${'0'.repeat(decimalPositionNumber - digits.length)}`;
+  return `${sign}${digits.slice(0, decimalPositionNumber)}.${digits.slice(decimalPositionNumber)}`;
 }
 
 export interface UthOracleApiStatus {
@@ -59,21 +135,26 @@ export async function fetchUthOracleApiStatus(signal?: AbortSignal): Promise<Uth
   return response.json() as Promise<UthOracleApiStatus>;
 }
 
-const wait = (milliseconds: number, signal?: AbortSignal) => new Promise<void>((resolve, reject) => {
-  if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
-  const timeout = window.setTimeout(resolve, milliseconds);
-  signal?.addEventListener('abort', () => {
-    window.clearTimeout(timeout);
-    reject(new DOMException('Aborted', 'AbortError'));
-  }, { once: true });
-});
+const wait = (milliseconds: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException('Aborted', 'AbortError'));
+    const timeout = window.setTimeout(resolve, milliseconds);
+    signal?.addEventListener(
+      'abort',
+      () => {
+        window.clearTimeout(timeout);
+        reject(new DOMException('Aborted', 'AbortError'));
+      },
+      { once: true }
+    );
+  });
 
 /** Makes at most four authenticated proxy requests and observes a bounded server retry delay. */
 export async function fetchUthOracle(chainId: number, oracleAddress: string, signal?: AbortSignal): Promise<UthOracleResponse> {
   const url = new URL(`${ApiUrls.uthOracleApi}/oracles/${chainId}/${encodeURIComponent(oracleAddress)}`, window.location.origin);
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const response = await fetch(url, { signal, headers: { accept: 'application/json' } });
-    const payload = await response.json().catch(() => ({})) as UthOracleResponse & { detail?: string; error?: string };
+    const payload = (await response.json().catch(() => ({}))) as UthOracleResponse & { detail?: string; error?: string };
     if (response.status === 202 || payload.status === 'pending') {
       if (attempt === 3) return payload;
       const retryAfter = Number(response.headers.get('Retry-After') ?? payload.job?.retry_after_seconds ?? 5);
@@ -84,109 +165,4 @@ export async function fetchUthOracle(chainId: number, oracleAddress: string, sig
     return payload;
   }
   return { status: 'pending' };
-}
-
-export function flattenOracleStructure(structure: UthOracleStructure): Array<{ node: UthOracleNode; depth: number }> {
-  const nodeList = Array.isArray(structure.nodes)
-    ? structure.nodes
-    : Object.entries(structure.nodes ?? {}).map(([id, node]) => ({ ...node, id: node.id || id }));
-  const nodes = new Map(nodeList.map((node) => [node.id, node]));
-  const children = new Map<string, string[]>();
-  for (const edge of Array.isArray(structure.edges) ? structure.edges : []) {
-    const list = children.get(edge.from) ?? [];
-    list.push(edge.to);
-    children.set(edge.from, list);
-  }
-  const output: Array<{ node: UthOracleNode; depth: number }> = [];
-  const visited = new Set<string>();
-  const visit = (id: string, depth: number) => {
-    if (visited.has(id)) return;
-    visited.add(id);
-    const node = nodes.get(id);
-    if (!node) return;
-    output.push({ node, depth });
-    for (const child of children.get(id) ?? []) visit(child, depth + 1);
-  };
-  visit(structure.root_node_id, 0);
-  for (const node of nodeList) visit(node.id, 0);
-  return output;
-}
-
-export interface UthOracleExpressionRow {
-  key: string;
-  nodeId?: string;
-  address?: string;
-  contractName: string;
-  relation?: string;
-  value?: string | number | null;
-  valueUnit?: string | null;
-  depth: number;
-}
-
-/** Walk the API's price_expression tree and enrich each expression with its structure node. */
-export function flattenPriceExpressionTree(expression: UthOraclePriceExpression | null | undefined, structure?: UthOracleStructure): UthOracleExpressionRow[] {
-  if (!expression || typeof expression !== 'object') return [];
-  const structureNodes = structure
-    ? (Array.isArray(structure.nodes) ? structure.nodes : Object.entries(structure.nodes ?? {}).map(([id, node]) => ({ ...node, id: node.id || id })))
-    : [];
-  const nodeById = new Map(structureNodes.map((node) => [node.id, node]));
-  const rows: UthOracleExpressionRow[] = [];
-
-  const visit = (item: UthOraclePriceExpression, depth: number, path: string, relation?: string) => {
-    if (!item || typeof item !== 'object' || Array.isArray(item)) return;
-    const nodeId = typeof item.node_id === 'string' ? item.node_id : undefined;
-    const structureNode = nodeId ? nodeById.get(nodeId) : undefined;
-    const addressFromNodeId = nodeId?.split(':').at(-1);
-    const address = structureNode?.address ?? (addressFromNodeId && /^0x[a-fA-F0-9]{40}$/.test(addressFromNodeId) ? addressFromNodeId : undefined);
-    const operation = typeof item.operation === 'string' ? item.operation.replaceAll('_', ' ') : '';
-    const label = typeof item.label === 'string' ? item.label : '';
-    const contractName = structureNode?.contract_name || label || operation || address || 'Oracle dependency';
-    const value = item.value ?? structureNode?.current_value;
-    const valueUnit = item.value_unit ?? structureNode?.value_unit;
-
-    rows.push({
-      key: `${path}:${nodeId ?? operation}:${label}`,
-      nodeId,
-      address,
-      contractName,
-      relation,
-      value: typeof value === 'string' || typeof value === 'number' ? value : null,
-      valueUnit: typeof valueUnit === 'string' ? valueUnit : null,
-      depth
-    });
-
-    const children: Array<{ item: UthOraclePriceExpression; fallbackRelation: string }> = [
-      ...(Array.isArray(item.numerator) ? item.numerator.map((child) => ({ item: child, fallbackRelation: '× numerator' })) : []),
-      ...(Array.isArray(item.denominator) ? item.denominator.map((child) => ({ item: child, fallbackRelation: '÷ denominator' })) : []),
-      ...(Array.isArray(item.children) ? item.children.map((child) => ({ item: child, fallbackRelation: 'child' })) : []),
-      ...(item.child && typeof item.child === 'object' && !Array.isArray(item.child) ? [{ item: item.child, fallbackRelation: 'underlying' }] : [])
-    ];
-    children.forEach(({ item: child, fallbackRelation: childRelation }, index) => {
-      const childNodeId = typeof child.node_id === 'string' ? child.node_id : undefined;
-      const bindingNodeId = typeof item.binding_node_id === 'string' ? item.binding_node_id : undefined;
-      const selectedNodeId = typeof item.selected_node_id === 'string' ? item.selected_node_id : undefined;
-      const childEdgeRelation = typeof child.edge_label === 'string'
-        ? child.edge_label
-        : typeof child.selector_role === 'string'
-          ? child.selector_role
-          : typeof child.edge_relation === 'string'
-            ? child.edge_relation
-            : childRelation;
-      const status = child.active === true || (selectedNodeId && childNodeId === selectedNodeId)
-        ? ' (active/current)'
-        : child.active === false
-          ? ' (inactive)'
-          : bindingNodeId && childNodeId === bindingNodeId
-            ? ' (binding)'
-            : '';
-      visit(child, depth + 1, `${path}.${index}`, `${childEdgeRelation}${status}`);
-    });
-  };
-
-  visit(expression, 0, 'expression');
-  return rows;
-}
-
-export function stripLeadingMultiply(step: string): string {
-  return step.startsWith('× ') ? step.slice(2) : step;
 }
