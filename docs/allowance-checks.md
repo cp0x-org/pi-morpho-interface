@@ -23,10 +23,12 @@ when no approval is required.
 A block can supersede an allowance read during an edit. If the read finishes
 while the form is disabled, invalidate it and defer the new request until
 the form is active again. While active, schedule a single catch-up for any
-number of intervening blocks. Two
-successive superseded answers expose a manual retry while the last catch-up
-finishes. A third superseded answer stops automatic work for this key. The
-manual retry creates a fresh generation without a signature. Receipt-time
+number of intervening blocks. The budget belongs to the query key. An
+edit can defer a read but cannot replenish the budget. After two superseded
+answers the form offers a manual retry while the final catch-up finishes.
+A fresh result completes the check. A third superseded answer disables
+further automatic reads even after an edit, focus or reconnect. The manual
+retry creates a fresh generation without a signature. Receipt-time
 balance requests and both delayed balance checks can supersede an older
 balance response independently. The chain query cache owns these refreshes
 for markets and vaults. The market's manual refresh remains separate.

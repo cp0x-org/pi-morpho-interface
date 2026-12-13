@@ -1,6 +1,6 @@
 import type { Query, QueryClient } from '@tanstack/react-query';
 
-type Flight = { repeat: boolean; retry: boolean };
+type Flight = { repeat: boolean; deferred: boolean; phase: 'pending' | 'retry' | 'held' };
 const active = new Map<string, Flight>();
 const listeners = new Set<() => void>();
 function notify() {
@@ -13,8 +13,7 @@ export function subscribeAllowanceRefresh(listener: () => void) {
   };
 }
 export function allowanceRefresh(key: string) {
-  const flight = active.get(key);
-  return flight ? (flight.retry ? 'retry' : 'pending') : 'idle';
+  return active.get(key)?.phase ?? 'idle';
 }
 
 function allowanceKey(query: Query) {
@@ -34,7 +33,7 @@ const maxCatchUps = 2;
 async function refreshOnBlock(client: QueryClient, query: Query, key: string) {
   const current = active.get(key);
   if (current) {
-    current.repeat = true;
+    if (current.phase !== 'held' && !current.deferred) current.repeat = true;
     return;
   }
   const ongoing = query.state.fetchStatus !== 'idle' ? query.promise : undefined;
@@ -42,7 +41,7 @@ async function refreshOnBlock(client: QueryClient, query: Query, key: string) {
     query.invalidate();
     return;
   }
-  const flight: Flight = { repeat: !!ongoing, retry: false };
+  const flight: Flight = { repeat: !!ongoing, phase: 'pending', deferred: false };
   active.set(key, flight);
   const release = () => {
     unsubscribe();
@@ -51,46 +50,60 @@ async function refreshOnBlock(client: QueryClient, query: Query, key: string) {
       notify();
     }
   };
-  // A held key lives no longer than its TanStack query, including after
-  // a retry or receipt moves the form to a new identity.
+  let remaining = maxCatchUps;
+  const refetch = () => client.invalidateQueries({ predicate: (q) => q === query }, { cancelRefetch: false });
+
+  // A disabled form defers the next read. Reuse the fetch started by
+  // TanStack on reactivation, with the remaining budget for this key.
   const unsubscribe = client.getQueryCache().subscribe((event) => {
-    if (event.type === 'removed' && event.query === query) release();
+    if (event.query !== query) return;
+    if (event.type === 'removed') release();
+    else if (flight.deferred && event.type === 'updated' && event.action.type === 'fetch') {
+      flight.deferred = false;
+      // The cache emits fetch before it assigns the new query promise.
+      void observe(Promise.resolve().then(() => query.promise));
+    }
   });
-  notify();
-  try {
-    for (let pass = 0; pass <= maxCatchUps; pass++) {
-      if (pass === 0 && ongoing) {
-        await ongoing;
-      } else {
-        await client.invalidateQueries({ predicate: (q) => q === query }, { cancelRefetch: false });
-      }
+
+  async function observe(request: Promise<unknown>) {
+    for (;;) {
+      const completed = await request.then(
+        () => true,
+        () => false
+      );
       if (active.get(key) !== flight) return;
-      if (!flight.repeat && query.state.fetchStatus === 'idle' && query.state.status === 'success') {
+      if (
+        completed &&
+        !flight.repeat &&
+        query.state.fetchStatus === 'idle' &&
+        query.state.status === 'success' &&
+        !query.state.isInvalidated
+      ) {
         release();
         return;
       }
-      if (!query.isActive() || query.state.status === 'error' || query.state.fetchStatus === 'paused' || pass === maxCatchUps) break;
+      const enabled = query.isActive();
+      if (remaining === 0 || (enabled && (!completed || query.state.status === 'error' || query.state.fetchStatus === 'paused'))) {
+        flight.phase = 'held';
+        notify();
+        return;
+      }
+      remaining--;
       flight.repeat = false;
-      if (pass + 1 === maxCatchUps) {
-        flight.retry = true;
+      if (remaining === 0) {
+        flight.phase = 'retry';
         notify();
       }
+      if (!enabled) {
+        flight.deferred = true;
+        query.invalidate();
+        return;
+      }
+      request = refetch();
     }
-  } catch {
-    // A cancelled fetch can restore the older cached value. Keep it
-    // unavailable to the form, just like a failed or superseded read.
   }
-  if (active.get(key) === flight) {
-    if (!query.isActive()) {
-      // Superseded while editing. Invalidate after the old read settles
-      // so a late success cannot clear this mark before reactivation.
-      query.invalidate();
-      release();
-      return;
-    }
-    flight.retry = true;
-    notify();
-  }
+  notify();
+  await observe(ongoing ?? refetch());
 }
 
 export async function invalidateChainReads(client: QueryClient, chainId: number, source: 'receipt' | 'block' | 'followUp' = 'receipt') {

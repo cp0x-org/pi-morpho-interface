@@ -117,7 +117,7 @@ function runtime() {
       settled: String(amount),
       amount
     });
-    return { ...state, key: readContractQueryKey(request) };
+    return { ...state, key: readContractQueryKey(request), enabled: request.query.enabled };
   };
 }
 
@@ -479,3 +479,51 @@ test('market receipt and each overlapping follow-up start only one read per cont
     r.close();
   }
 });
+
+// Every subset of the three stale responses may finish while editing.
+// No edit can restore a spent retry budget for the original generation.
+for (let edits = 0; edits < 8; edits++) {
+  test('the third stale allowance needs a manual retry across edit mask ' + edits, async () => {
+    const read = runtime(),
+      amount = BigInt(9500 + edits);
+    const { key } = read(amount);
+    const r = observe(key);
+    try {
+      const next = () => new Promise((done) => setImmediate(done));
+      const options = { ...r.observer.options, staleTime: 0 };
+      const state = () => read(amount, r.observer.getCurrentResult());
+      const block = () => queries.invalidateChainReads(r.client, 1, 'block');
+      const initial = block();
+      for (let i = 0; i < 3; i++) {
+        const editing = (edits & (1 << i)) !== 0;
+        assert.equal(r.resolve.length, i + 1);
+        if (editing) r.observer.setOptions({ ...options, enabled: false });
+        void block();
+        r.resolve[i](amount);
+        await next();
+        // The hook drives the real observer on return to the same draft.
+        r.observer.setOptions({ ...options, enabled: state().enabled });
+        await next();
+        assert.equal(state().isApproved, false);
+        if (i === 1) assert.equal(state().allowanceError, true);
+      }
+      if (r.resolve[3]) {
+        r.resolve[3](amount);
+        await next();
+      }
+      await initial;
+      assert.equal(state().isApproved, false);
+      assert.equal(state().enabled, false);
+      assert.equal(state().allowanceError, true);
+      await block();
+      assert.equal(r.resolve.length, 3);
+      assert.equal(read(amount, { data: amount, isSuccess: true }).isApproved, false);
+      state().refetchAllowance();
+      const confirmed = read(amount, { data: amount, isSuccess: true });
+      assert.notDeepEqual(confirmed.key, key);
+      assert.equal(confirmed.isApproved, true);
+    } finally {
+      r.close();
+    }
+  });
+}

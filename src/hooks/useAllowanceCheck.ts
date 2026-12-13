@@ -58,12 +58,17 @@ export function useAllowanceCheck({ owner, token, spender, chainId, input, settl
     functionName: 'allowance',
     args: valid(owner) && valid(spender) ? [owner, spender] : undefined,
     scopeKey: identity,
-    query: { enabled, staleTime: 0, placeholderData: undefined }
+    query: { enabled: enabled && blockState !== 'held', staleTime: 0, placeholderData: undefined }
   });
 
   // A previous successful response can remain on the query during a failed refresh.
   const paused = query.fetchStatus === 'paused';
-  const pending = enabled && !paused && blockState !== 'retry' && Boolean(blockState === 'pending' || query.isFetching || query.isPending);
+  const pending =
+    enabled &&
+    !paused &&
+    blockState !== 'retry' &&
+    blockState !== 'held' &&
+    Boolean(blockState === 'pending' || query.isFetching || query.isPending);
   const value = query.data;
   const current =
     enabled &&
