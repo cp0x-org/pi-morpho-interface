@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { refreshAllowances } from 'hooks/useAllowanceCheck';
 
 // third party
 import { Provider } from 'react-redux';
@@ -9,7 +10,7 @@ import { store } from 'store';
 import * as serviceWorker from 'serviceWorker';
 import reportWebVitals from 'reportWebVitals';
 import { ConfigProvider } from 'contexts/ConfigContext';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WagmiProvider } from 'wagmi';
 import { Buffer } from 'buffer';
 import RainbowKitThemeProvider from 'components/RainbowKitThemeProvider';
@@ -28,7 +29,13 @@ import { loadRuntimeConfig } from './runtime-config';
 
 globalThis.Buffer = Buffer;
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  queryCache: new QueryCache({
+    onSuccess: (_data, query) => {
+      if (query.queryKey[0] === 'waitForTransactionReceipt' && query.state.dataUpdateCount === 1) refreshAllowances();
+    }
+  })
+});
 
 // ==============================|| REACT DOM RENDER ||============================== //
 

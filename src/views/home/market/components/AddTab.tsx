@@ -9,6 +9,7 @@ import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { type Address, formatUnits, parseUnits } from 'viem';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
+import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
@@ -52,8 +53,6 @@ const AddTab: FC<AddTabProps> = ({
 }) => {
   const theme = useTheme();
   const intl = useIntl();
-  // Track when allowance checking is in progress (during debounce)
-  const [allowanceChecking, setAllowanceChecking] = useState(false);
   const [addAmount, setAddAmount] = useState('');
   const [inputAmount, setInputAmount] = useState('');
   const [activePercentage, setActivePercentage] = useState<number | null>(null);
@@ -61,9 +60,6 @@ const AddTab: FC<AddTabProps> = ({
   const { address: userAddress } = useAccount();
   const morphoAddress = getMorphoAddress(chainId);
   const debouncedAddAmount = useDebounce(addAmount, 500);
-
-  // Track process completion
-  const [isApproved, setIsApproved] = useState(false);
 
   // Use transaction hooks
   const approveTx = useWriteTransaction();
@@ -91,16 +87,14 @@ const AddTab: FC<AddTabProps> = ({
     return formatUnits(collateralBalance as bigint, market?.collateralAsset?.decimals ? market.collateralAsset.decimals : 0);
   }, [collateralBalance, market]);
 
-  // Check allowance to determine if approval is needed
-  const { data: allowanceData, refetch: refetchAllowance } = useReadContract({
-    abi: erc20ABIConfig.abi,
+  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+    owner: userAddress,
+    token: market?.collateralAsset?.address,
+    spender: morphoAddress,
     chainId,
-    address: market?.collateralAsset.address as `0x${string}` | undefined,
-    functionName: 'allowance',
-    args: [userAddress as `0x${string}`, morphoAddress as `0x${string}`],
-    query: {
-      enabled: !!userAddress && !!market?.collateralAsset && !!morphoAddress
-    }
+    input: addAmount,
+    settled: debouncedAddAmount,
+    amount: parseAmountOrZero(debouncedAddAmount, market?.collateralAsset?.decimals ?? 0)
   });
 
   useEffect(() => {
@@ -110,39 +104,7 @@ const AddTab: FC<AddTabProps> = ({
     }
 
     onCollateralAmountChange(parseAmountOrZero(addAmount, market.collateralAsset.decimals));
-  }, [addAmount, market]);
-
-  useEffect(() => {
-    if (debouncedAddAmount && refetchAllowance) {
-      refetchAllowance();
-      setAllowanceChecking(false); // Clear checking state when debounced value is processed
-    }
-  }, [debouncedAddAmount, refetchAllowance]);
-
-  useEffect(() => {
-    if (addAmount && addAmount !== debouncedAddAmount) {
-      setAllowanceChecking(true); // Set checking state when amount changes
-    }
-  }, [addAmount, debouncedAddAmount]);
-
-  // Check if approval is needed
-  useEffect(() => {
-    if (userAddress && debouncedAddAmount && allowanceData && market?.collateralAsset) {
-      try {
-        const amountBN = parseAmountOrZero(debouncedAddAmount, market.collateralAsset.decimals);
-        const shouldBeApproved = allowanceData >= amountBN;
-
-        // Only update state if it's different to avoid unnecessary re-renders
-        if (shouldBeApproved !== isApproved) {
-          console.log('Checking, allowanceData:', allowanceData);
-          console.log('Checking, amountBN:', amountBN);
-          setIsApproved(shouldBeApproved);
-        }
-      } catch (error) {
-        console.error('Error checking allowance:', error);
-      }
-    }
-  }, [userAddress, debouncedAddAmount, allowanceData, isApproved, market]);
+  }, [addAmount, market, onCollateralAmountChange]);
 
   // Reset transaction states
   const resetTransactionStates = useCallback(() => {
@@ -167,26 +129,14 @@ const AddTab: FC<AddTabProps> = ({
       // Set active percentage
       setActivePercentage(percent);
 
-      if (addAmount !== debouncedAddAmount) {
-        setAllowanceChecking(true);
-      }
       resetTransactionStates();
-      setIsApproved(false);
     },
-    [collateralBalance, market?.collateralAsset?.decimals, addAmount, debouncedAddAmount, resetTransactionStates]
+    [collateralBalance, market?.collateralAsset?.decimals, resetTransactionStates]
   );
 
   // Handle success/error notifications and update states
   useEffect(() => {
     if (approveTx.txState === 'confirmed') {
-      // Update approval status when confirmed
-      setIsApproved(true);
-
-      // Refresh allowance data to confirm
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       dispatchSuccess(
         intl.formatMessage(
           { id: 'tx.approveSuccess' },
@@ -208,7 +158,7 @@ const AddTab: FC<AddTabProps> = ({
     } else if (approveTx.txState === 'submitted') {
       console.log('Approval transaction submitted');
     }
-  }, [approveTx.txState, market?.collateralAsset.symbol, refetchAllowance, intl]);
+  }, [approveTx.txState, approveTx.txError, market?.collateralAsset.symbol, intl]);
 
   useEffect(() => {
     if (addCollateralTx.txState === 'confirmed') {
@@ -227,11 +177,6 @@ const AddTab: FC<AddTabProps> = ({
       );
       console.log('Add collateral confirmed!');
 
-      // After successful transaction, we might want to refresh any balances
-      if (refetchAllowance) {
-        refetchAllowance();
-      }
-
       if (onSuccess) {
         onSuccess();
       }
@@ -247,7 +192,7 @@ const AddTab: FC<AddTabProps> = ({
     } else if (addCollateralTx.txState === 'submitted') {
       console.log('Add collateral transaction submitted');
     }
-  }, [addCollateralTx.txState, market?.collateralAsset.symbol, refetchAllowance, onSuccess, intl]);
+  }, [addCollateralTx.txState, market?.collateralAsset.symbol, onSuccess, intl]);
 
   const handleAddCollateral = useCallback(async () => {
     if (!userAddress || !marketId || !debouncedAddAmount || parseFloat(normalizePointAmount(debouncedAddAmount)) <= 0) {
@@ -366,6 +311,7 @@ const AddTab: FC<AddTabProps> = ({
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
       return intl.formatMessage({ id: 'common.checkingAllowance' });
@@ -398,6 +344,7 @@ const AddTab: FC<AddTabProps> = ({
   }, [
     addAmount,
     isApproved,
+    allowanceError,
     allowanceChecking,
     approveTx.txState,
     addCollateralTx.txState,
@@ -592,8 +539,8 @@ const AddTab: FC<AddTabProps> = ({
         <Button
           variant="contained"
           color="primary"
-          onClick={handleAddCollateral}
-          disabled={isButtonDisabled()}
+          onClick={allowanceError ? () => void refetchAllowance?.() : handleAddCollateral}
+          disabled={(!ready && !allowanceError) || isButtonDisabled()}
           sx={{ width: '100%', mt: 2 }}
         >
           {getButtonText()}
