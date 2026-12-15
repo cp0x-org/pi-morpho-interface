@@ -7,6 +7,8 @@ services:
     environment:
       # Kept in the server-side proxy; never pass this through Vite or the browser runtime config.
       MORPHO_REST_PRIVATE_API_KEY: ${MORPHO_REST_PRIVATE_API_KEY:-}
+      UTH_ORACLE_API_KEY: ${UTH_ORACLE_API_KEY:-}
+      ORACLE_FRONTEND_API_KEY: ${ORACLE_FRONTEND_API_KEY:-}
     volumes:
       # RPC endpoints (with your keys) are read by the browser at runtime from /config.js.
       # Override MORPHO_CONFIG_FILE to use a local config.js with private RPC URLs.

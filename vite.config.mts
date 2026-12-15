@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
   const morphoApiProxy = env.MORPHO_API_PROXY;
   const morphoApiKey = env.MORPHO_REST_PRIVATE_API_KEY;
   const morphoApiHost = morphoApiKey ? 'private.api.morpho.org' : 'api.morpho.org';
+  const uthOracleApiKey = env.UTH_ORACLE_API_KEY || env.ORACLE_FRONTEND_API_KEY;
 
   return {
     server: {
@@ -33,7 +34,13 @@ export default defineConfig(({ mode }) => {
               changeOrigin: true,
               rewrite: (path) => path.replace(/^\/morpho-api/, ''),
               headers: morphoApiKey ? { 'x-api-key': morphoApiKey } : undefined
-            }
+            },
+        '/uth-api/': {
+          target: 'https://api.uth.unvariant.io',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/uth-api/, '/api'),
+          headers: uthOracleApiKey ? { Authorization: `Bearer ${uthOracleApiKey}` } : undefined
+        }
       }
     },
     build: {
@@ -67,6 +74,16 @@ export default defineConfig(({ mode }) => {
     base: API_URL,
     plugins: [
       piUiLicenses(),
+      {
+        name: 'uth-api-status',
+        configureServer(server) {
+          server.middlewares.use('/uth-api/status', (_req, res) => {
+            res.statusCode = 200;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ apiKeyConfigured: Boolean(uthOracleApiKey) }));
+          });
+        }
+      },
       react(),
       tsconfigPaths(),
       svgr({

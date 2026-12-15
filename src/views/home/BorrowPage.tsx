@@ -65,8 +65,8 @@ export default function BorrowPage() {
   const intl = useIntl();
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [sortField, setSortField] = useState<SortableField>('chain');
-  const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+  const [sortField, setSortField] = useState<SortableField>('sizeUsd');
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [networkFilter, setNetworkFilter] = useState<string[]>([]);
   const [loanAssetSymbolFilter, setLoanAssetSymbolFilter] = useState<string[]>([]);
   const [collateralAssetSymbolFilter, setCollateralAssetSymbolFilter] = useState<string[]>([]);

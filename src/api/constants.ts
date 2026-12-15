@@ -1,6 +1,7 @@
 /** Same-origin REST proxy. The container adds the optional private API key server-side. */
 export const ApiUrls = {
   morphoApi: '/morpho-api',
+  uthOracleApi: '/uth-api',
   midnightApi: '/morpho-api/v0/midnight'
 };
 

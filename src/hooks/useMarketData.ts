@@ -41,13 +41,7 @@ export const useMarketData = ({
 
   const isReady = !!marketIdParam && !!chainId && !!morphoAddress;
 
-  const {
-    data: position,
-    isLoading: isPositionLoading,
-    isError: isPositionError,
-    error: positionError,
-    refetch: refetchPosition
-  } = useReadContract({
+  const { data: position, refetch: refetchPosition } = useReadContract({
     abi: morphoContractConfig.abi,
     address: morphoAddress,
     chainId,
@@ -58,8 +52,6 @@ export const useMarketData = ({
 
   const {
     data: marketConfig,
-    isLoading: isMcLoading,
-    isError: isMcError,
     error: mcError,
     refetch: refetchMarketConfig
   } = useReadContract({
@@ -91,8 +83,6 @@ export const useMarketData = ({
   const oracleAddress = marketParams?.oracle;
   const {
     data: oraclePrice,
-    isLoading: isOpLoading,
-    isError: isOpError,
     error: opError,
     refetch: refetchOraclePrice
   } = useReadContract({
@@ -107,8 +97,6 @@ export const useMarketData = ({
   const irmAddress = marketParams?.irm;
   const {
     data: rateAtTarget,
-    isLoading: isRatLoading,
-    isError: isRatError,
     error: ratError,
     refetch: refetchRateAtTarget
   } = useReadContract({
@@ -121,8 +109,6 @@ export const useMarketData = ({
   });
   const {
     data: marketState,
-    isLoading: isMsLoading,
-    isError: isMsError,
     error: msError,
     refetch: refetchMarketState
   } = useReadContract({
@@ -177,7 +163,7 @@ export const useMarketData = ({
   ]);
 
   // Reads again a couple of blocks after the receipt as well: the first read can still come from the block before it.
-  const refreshAfterTransaction = useRefreshAfterTransaction(chainId, refreshPositionData);
+  const refreshAfterTransaction = useRefreshAfterTransaction(chainId);
 
   const { accrualPosition, onchainPosition } = useMemo(() => {
     if (!userAddress || !marketIdParam || !position || !marketParams || !oraclePrice || rateAtTarget == null || !marketState) {
