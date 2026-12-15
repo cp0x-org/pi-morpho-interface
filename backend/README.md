@@ -6,7 +6,10 @@ The frontend keeps calling same-origin `/morpho-api/v0/...` exactly as it does t
 the frontend changes. Put this service where those requests land and it will:
 
 - forward every request to Morpho unchanged (path, query, body) and return the answer unchanged
-  (status, content type, body), adding only `X-Cache: HIT|MISS|BYPASS` and `Age` headers;
+  (status, content type, body), adding only `X-Cache: HIT|MISS|BYPASS` and `Age` headers
+  (responses are gzip/brotli-compressed when the client accepts it);
+- answer many cached GETs in one round trip through `POST /morpho-api/batch` (see below), which the
+  frontend uses for the market and vault directories;
 - attach the optional private API key server-side (`x-api-key`), so the key never reaches the browser;
 - keep GET answers in a cache and **refresh them itself every 30 minutes** (`REFRESH_INTERVAL`), so
   clients are served from memory instead of waiting on thousands of upstream round trips;
@@ -73,6 +76,26 @@ upstream as `x-api-key`, never returned to the browser, and the logs print only 
 - On the server: set the variable in the environment of the proxy container only, for example in the
   `environment:` block of the compose service, in an `env_file` outside the repository, or in the
   secret store of the host. The frontend container does not need it.
+
+## Batch endpoint
+
+A directory page needs thousands of small reads (per market: state, APY averages, two tokens, a
+price). Even when every one is a cache hit, a browser limited to six HTTP/1.1 connections spends
+tens of seconds on round trips. `POST /morpho-api/batch` answers up to 500 of them at once:
+
+```bash
+curl -s localhost:8080/morpho-api/batch -H 'content-type: application/json' \
+  -d '{"paths":["/v0/chains","/v0/blue/markets/1:0x…/state"]}'
+# {"results":[{"status":200,"cache":"HIT","age":12,"body":{...}}, ...]}
+```
+
+- Results come back in request order; `body` is Morpho's JSON answer unchanged.
+- Each item is served like a plain GET: from the cache, or by one collapsed upstream call through
+  the same rate limiter. Per-user and Midnight paths (the bypass list) are refused with `400`.
+- The whole batch answers within 20 s; items still waiting on the upstream get `504`, and the
+  frontend fetches those (and anything else that failed with 400/5xx) one by one.
+- `GET /morpho-api/status` reports `"batch": true`. The frontend batches only when it sees that, so
+  the plain nginx setup and `vite` straight to Morpho keep working with single requests.
 
 ## Configuration
 

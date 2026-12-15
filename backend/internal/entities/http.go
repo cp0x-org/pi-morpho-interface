@@ -66,3 +66,11 @@ const (
 	CacheMiss   CacheStatus = "MISS"
 	CacheBypass CacheStatus = "BYPASS"
 )
+
+// BatchItem is the answer to one GET of a batch. Status is the HTTP status the client should
+// treat the item as having; Response is set only when the upstream (or the cache) answered.
+type BatchItem struct {
+	Status   int
+	Response Response
+	Cache    CacheStatus
+}

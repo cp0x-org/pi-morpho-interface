@@ -9,24 +9,85 @@ type ApiEnvelope<T> = { data: T; cursor?: string | null };
 type Json = Record<string, any>;
 const responseCache = new Map<string, { expires: number; value: Promise<unknown> }>();
 
+const apiError = (status: number, payload: any, statusText = '') =>
+  new Error(`Morpho API ${status}: ${payload?.error?.message ?? payload?.message ?? statusText}`);
+
+const fetchOne = async <T>(key: string, signal?: AbortSignal): Promise<T> => {
+  const response = await fetch(new URL(`${ApiUrls.morphoApi}${key}`, window.location.origin), { signal, headers: { accept: 'application/json' } });
+  const payload = await response.json().catch(() => undefined);
+  if (!response.ok) throw apiError(response.status, payload, response.statusText);
+  return payload as T;
+};
+
+// The Go caching proxy (backend/) answers many cached GETs in one POST /batch. A directory page
+// needs thousands of small reads, and one at a time even cache hits take tens of seconds behind the
+// browser's six connections. Without the proxy (plain nginx, or vite straight to Morpho) /status
+// does not report batch support and every read stays a separate, throttled request.
+const BATCH_MAX = 400;
+const BATCH_WINDOW_MS = 5;
+let batchSupport: Promise<boolean> | undefined;
+const supportsBatch = () => {
+  batchSupport ??= fetch(`${ApiUrls.morphoApi}/status`, { headers: { accept: 'application/json' } })
+    .then(async (response) => response.ok && (await response.json())?.batch === true)
+    .catch(() => false);
+  return batchSupport;
+};
+/** How many entities to resolve at once: unbounded reads get coalesced into batches by the proxy. */
+const fanout = async (fallback = 6) => ((await supportsBatch()) ? 1000 : fallback);
+
+type Waiter = { key: string; resolve: (value: unknown) => void; reject: (error: unknown) => void };
+let queued: Waiter[] = [];
+let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+const sendBatch = async (items: Waiter[]) => {
+  let results: { status?: number; body?: any }[] | undefined;
+  try {
+    const response = await fetch(`${ApiUrls.morphoApi}/batch`, {
+      method: 'POST',
+      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      body: JSON.stringify({ paths: items.map((item) => item.key) })
+    });
+    if (response.ok) results = (await response.json())?.results;
+  } catch (error) {
+    console.warn('Morpho batch request failed, falling back to single requests', error);
+  }
+  items.forEach((item, index) => {
+    const result = results?.[index];
+    const status = Number(result?.status ?? 0);
+    if (status >= 200 && status < 300) item.resolve(result!.body);
+    // 504 and gateway errors mean the proxy did not get an answer in time: ask on our own.
+    else if (!result || status === 0 || status === 400 || status >= 500) fetchOne(item.key).then(item.resolve, item.reject);
+    else item.reject(apiError(status, result.body));
+  });
+};
+
+const flushBatch = () => {
+  flushTimer = undefined;
+  const items = queued;
+  queued = [];
+  for (let start = 0; start < items.length; start += BATCH_MAX) void sendBatch(items.slice(start, start + BATCH_MAX));
+};
+
+const batched = <T>(key: string): Promise<T> => new Promise<T>((resolve, reject) => {
+  queued.push({ key, resolve: resolve as (value: unknown) => void, reject });
+  if (queued.length >= BATCH_MAX) {
+    clearTimeout(flushTimer);
+    flushBatch();
+  } else {
+    flushTimer ??= setTimeout(flushBatch, BATCH_WINDOW_MS);
+  }
+});
+
 const get = async <T>(path: string, query?: Record<string, string | number | undefined>, signal?: AbortSignal): Promise<T> => {
   const params = new URLSearchParams();
   Object.entries(query ?? {}).forEach(([key, value]) => value !== undefined && params.set(key, String(value)));
-  const cacheKey = `${path}?${params.toString()}`;
+  const search = params.toString();
+  const cacheKey = `${path}?${search}`;
   const cacheable = !path.includes('/users/') && !path.includes('/positions');
   const existing = cacheable ? responseCache.get(cacheKey) : undefined;
   if (existing && existing.expires > Date.now()) return existing.value as Promise<T>;
-  const url = new URL(`${ApiUrls.morphoApi}${path}`, window.location.origin);
-  url.search = params.toString();
-  const pending = (async () => {
-    const response = await fetch(url, { signal, headers: { accept: 'application/json' } });
-    const payload = await response.json().catch(() => undefined);
-    if (!response.ok) {
-      const message = payload?.error?.message ?? payload?.message ?? response.statusText;
-      throw new Error(`Morpho API ${response.status}: ${message}`);
-    }
-    return payload as T;
-  })();
+  const key = search ? `${path}?${search}` : path;
+  const pending = (async () => (cacheable && !signal && !path.includes('/midnight/') && (await supportsBatch()) ? batched<T>(key) : fetchOne<T>(key, signal)))();
   if (cacheable) {
     const ttl = path.includes('/price') || path.includes('/tokens/') || path === '/v0/chains' ? 5 * 60_000 : 30_000;
     responseCache.set(cacheKey, { expires: Date.now() + ttl, value: pending });
@@ -134,7 +195,7 @@ export const fetchMarkets = async (): Promise<MarketDirectory[]> => {
 
 export const fetchMarketMetrics = async (markets: MarketDirectory[]): Promise<MarketInterface[]> => {
   const chainMap = await getChainNames();
-  return mapLimit(markets, 6, (market) => mapMarket({
+  return mapLimit(markets, await fanout(), (market) => mapMarket({
     chain_id: market.chain.id,
     market_id: market.marketId,
     loan_token: market.loanAsset.address,
@@ -150,7 +211,7 @@ export const fetchMarketTokenMetadata = async (markets: MarketDirectory[]): Prom
     `${market.chain.id}:${market.loanAsset.address}`,
     `${market.chain.id}:${market.collateralAsset.address}`
   ]))];
-  const rows = await mapLimit(selectors, 6, async (selector) => [selector, (await get<ApiEnvelope<Json>>(`/v0/tokens/${selector}`)).data] as const);
+  const rows = await mapLimit(selectors, await fanout(), async (selector) => [selector, (await get<ApiEnvelope<Json>>(`/v0/tokens/${selector}`)).data] as const);
   return new Map(rows);
 };
 
@@ -168,7 +229,7 @@ export const fetchMarketCandidates = async (marketId: string, chainId?: number):
   }
   const chainMap = await getChainNames();
   const candidates = configs.filter((config) => config.market_id.toLowerCase() === marketId.toLowerCase());
-  return mapLimit(candidates, 4, (config) => mapMarket(config, chainMap));
+  return mapLimit(candidates, await fanout(4), (config) => mapMarket(config, chainMap));
 };
 
 export interface MarketVaultExposure {
@@ -446,13 +507,13 @@ export const fetchVaults = async (version: VaultVersion): Promise<VaultDirectory
 
 export const fetchVaultAssetMetadata = async (vaults: VaultDirectory[]): Promise<Map<string, Json>> => {
   const selectors = [...new Set(vaults.map((vault) => `${vault.chain.id}:${vault.asset.address}`))];
-  const rows = await mapLimit(selectors, 6, async (selector) => [selector, (await get<ApiEnvelope<Json>>(`/v0/tokens/${selector}`)).data] as const);
+  const rows = await mapLimit(selectors, await fanout(), async (selector) => [selector, (await get<ApiEnvelope<Json>>(`/v0/tokens/${selector}`)).data] as const);
   return new Map(rows);
 };
 
 export const fetchVaultMetrics = async (vaults: VaultDirectory[]): Promise<Vault[]> => {
   const chainMap = await getChainNames();
-  return mapLimit(vaults, 6, (vault) => mapVault({ chain_id: vault.chain.id, vault_address: vault.address, name: vault.name, symbol: vault.symbol, asset_address: vault.asset.address }, vault.version ?? 'v1', chainMap));
+  return mapLimit(vaults, await fanout(), (vault) => mapVault({ chain_id: vault.chain.id, vault_address: vault.address, name: vault.name, symbol: vault.symbol, asset_address: vault.asset.address }, vault.version ?? 'v1', chainMap));
 };
 
 export const fetchVault = async (address: string, chainId?: number): Promise<Vault | undefined> => {
@@ -486,7 +547,7 @@ export const fetchUserPositions = async (chainId: number, address: Address): Pro
     allPositions(`/v0/vaults-v2/users/${address}/positions`, { chain_ids: chainId }),
     getChainNames()
   ]);
-  const marketPositions = await mapLimit(blueRows, 6, async (row): Promise<UserMarketPosition> => {
+  const marketPositions = await mapLimit(blueRows, await fanout(), async (row): Promise<UserMarketPosition> => {
     const config = (await marketDetail(chainId, row.market_id)).data;
     const market = await mapMarket(config, chainMap);
     const state = (await get<ApiEnvelope<Json>>(`/v0/blue/markets/${chainId}:${row.market_id}/state`)).data;
@@ -512,7 +573,7 @@ export const fetchUserPositions = async (chainId: number, address: Address): Pro
     };
   });
   const vaultRows: (Json & { version: VaultVersion })[] = [...v1Rows.map((row) => ({ ...row, version: 'v1' as const })), ...v2Rows.map((row) => ({ ...row, version: 'v2' as const }))];
-  const vaultPositions = await mapLimit(vaultRows, 6, async (row): Promise<UserVaultPosition> => {
+  const vaultPositions = await mapLimit(vaultRows, await fanout(), async (row): Promise<UserVaultPosition> => {
     const vault = await fetchVault(row.vault_address, Number(row.chain_id));
     if (!vault) throw new Error(`Morpho vault ${row.vault_address} was not found`);
     return {

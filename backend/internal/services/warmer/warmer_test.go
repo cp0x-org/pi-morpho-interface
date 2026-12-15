@@ -23,6 +23,10 @@ func (p *scriptedProxy) Handle(context.Context, entities.Request) (entities.Resp
 	panic("not used")
 }
 
+func (p *scriptedProxy) HandleBatch(context.Context, []entities.Request) []entities.BatchItem {
+	panic("not used")
+}
+
 func (p *scriptedProxy) Refresh(_ context.Context, _ entities.Request) (entities.Response, error) {
 	i := int(p.calls.Add(1)) - 1
 	if i >= len(p.statuses) {
