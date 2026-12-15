@@ -13,6 +13,8 @@ type Proxy interface {
 	Handle(ctx context.Context, req entities.Request) (entities.Response, entities.CacheStatus, error)
 	// Refresh fetches from the upstream unconditionally and stores a successful response.
 	Refresh(ctx context.Context, req entities.Request) (entities.Response, error)
+	// HandleBatch answers several cacheable GET requests at once, in request order.
+	HandleBatch(ctx context.Context, reqs []entities.Request) []entities.BatchItem
 }
 
 // Warmer keeps the cache fresh on a schedule.
