@@ -9,11 +9,12 @@ import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { formatUnits, parseUnits } from 'viem';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
-import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
+import { useTokenApproval } from 'hooks/useTokenApproval';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
 import ApprovalLabel from 'components/ApprovalLabel';
+import ApprovalRecovery from 'components/ApprovalRecovery';
 import { TokenIcon } from 'components/TokenIcon';
 import { useTheme } from '@mui/material/styles';
 import { INPUT_DECIMALS, getMorphoAddress } from '@/appconfig';
@@ -44,15 +45,10 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
   const debouncedAddAmount = useDebounce(addAmount, 500);
 
   // Use transaction hooks
-  const approveTx = useWriteTransaction();
   const supplyTx = useWriteTransaction();
 
   // Read user's loan token balance
-  const {
-    data: loanBalance,
-    isError: isLoanBalanceError,
-    refetch: refetchLoanBalance
-  } = useReadContract({
+  const balance = useReadContract({
     abi: erc20ABIConfig.abi,
     chainId,
     address: market?.loanAsset.address as `0x${string}` | undefined,
@@ -62,6 +58,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
       enabled: !!userAddress && !!market?.loanAsset
     }
   });
+  const { data: loanBalance, isError: isLoanBalanceError, refetch: refetchLoanBalance } = balance;
 
   // Format balances for display
   const formattedLoanBalance = useMemo(() => {
@@ -69,7 +66,10 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     return formatUnits(loanBalance as bigint, market?.loanAsset?.decimals ? market.loanAsset.decimals : 0);
   }, [loanBalance, market]);
 
-  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+  const { approveTx, allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useTokenApproval({
+    balance,
+    setTxError,
+    symbol: market?.loanAsset?.symbol,
     owner: userAddress,
     token: market?.loanAsset?.address,
     spender: morphoAddress,
@@ -115,29 +115,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     },
     [loanBalance, market?.loanAsset?.decimals, resetTransactionStates]
   );
-
-  // Handle success/error notifications and update states
-  useEffect(() => {
-    if (approveTx.txState === 'confirmed') {
-      dispatchSuccess(
-        intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.token' }) })
-      );
-      console.log('Approval confirmed!');
-    } else if (approveTx.txState === 'error') {
-      dispatchError(
-        intl.formatMessage(
-          { id: 'tx.approveError' },
-          { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.tokenLower' }) }
-        )
-      );
-      setTxError(intl.formatMessage({ id: 'tx.approveRetry' }));
-      console.log(approveTx.txError);
-
-      console.error('Approval transaction failed');
-    } else if (approveTx.txState === 'submitted') {
-      console.log('Approval transaction submitted');
-    }
-  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, intl]);
 
   useEffect(() => {
     if (supplyTx.txState === 'confirmed') {
@@ -190,8 +167,6 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
       }
     }
 
-    const assetAddress = market.loanAsset.address;
-    const marketAddress = morphoAddress;
     const assetDecimals = market.loanAsset.decimals;
 
     // Round down the amount to ensure we don't try to use more tokens than available
@@ -211,19 +186,9 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     console.log('Current states - Approved:', isApproved);
 
     try {
-      // Step 1: Approve tokens if not already approved
       if (!isApproved) {
-        console.log('Initiating approve transaction...');
-        await approveTx.sendTransaction({
-          abi: erc20ABIConfig.abi,
-          chainId,
-          address: assetAddress as `0x${string}`,
-          functionName: 'approve',
-          args: [marketAddress as `0x${string}`, amountBN]
-        });
-      }
-      // Step 2: Supply loan asset if already approved
-      else if (isApproved && market && marketId && userAddress && debouncedAddAmount && !supplyTx.isCompleted) {
+        await approveTx.sendApproval();
+      } else if (isApproved && market && marketId && userAddress && debouncedAddAmount && !supplyTx.isCompleted) {
         console.log('Initiating supply transaction...');
         await supplyTx.sendTransaction({
           address: morphoAddress,
@@ -288,6 +253,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (approveTx.stepLabel) return approveTx.stepLabel;
     if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
@@ -316,7 +282,17 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
     }
 
     return intl.formatMessage({ id: 'supply.button' });
-  }, [addAmount, isApproved, allowanceError, allowanceChecking, approveTx.txState, supplyTx.txState, market?.loanAsset.symbol, intl]);
+  }, [
+    addAmount,
+    isApproved,
+    allowanceError,
+    allowanceChecking,
+    approveTx.stepLabel,
+    approveTx.txState,
+    supplyTx.txState,
+    market?.loanAsset.symbol,
+    intl
+  ]);
 
   // Determine if button should be disabled
   const isButtonDisabled = useCallback(() => {
@@ -498,6 +474,7 @@ const SupplyTab: FC<SupplyTabProps> = ({ market, chainId, marketParams, marketId
         <Box id="supply-loan-status" role="alert" sx={visuallyHidden}>
           {statusMessage}
         </Box>
+        <ApprovalRecovery chainId={chainId} recovery={approveTx.recovery} />
         <Button
           variant="contained"
           color="primary"
