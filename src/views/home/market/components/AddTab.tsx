@@ -9,11 +9,12 @@ import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { type Address, formatUnits, parseUnits } from 'viem';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
-import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
+import { useTokenApproval } from 'hooks/useTokenApproval';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
 import ApprovalLabel from 'components/ApprovalLabel';
+import ApprovalRecovery from 'components/ApprovalRecovery';
 import { TokenIcon } from 'components/TokenIcon';
 import { useTheme } from '@mui/material/styles';
 import { INPUT_DECIMALS, getMorphoAddress } from '@/appconfig';
@@ -62,15 +63,10 @@ const AddTab: FC<AddTabProps> = ({
   const debouncedAddAmount = useDebounce(addAmount, 500);
 
   // Use transaction hooks
-  const approveTx = useWriteTransaction();
   const addCollateralTx = useWriteTransaction();
 
   // Read user's collateral token balance
-  const {
-    data: collateralBalance,
-    isError: isCollateralBalanceError,
-    refetch: refetchCollateralBalance
-  } = useReadContract({
+  const balance = useReadContract({
     abi: erc20ABIConfig.abi,
     chainId,
     address: market?.collateralAsset.address as `0x${string}` | undefined,
@@ -80,6 +76,7 @@ const AddTab: FC<AddTabProps> = ({
       enabled: !!userAddress && !!market?.collateralAsset
     }
   });
+  const { data: collateralBalance, isError: isCollateralBalanceError, refetch: refetchCollateralBalance } = balance;
 
   // Format balances for display
   const formattedCollateralBalance = useMemo(() => {
@@ -87,7 +84,10 @@ const AddTab: FC<AddTabProps> = ({
     return formatUnits(collateralBalance as bigint, market?.collateralAsset?.decimals ? market.collateralAsset.decimals : 0);
   }, [collateralBalance, market]);
 
-  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+  const { approveTx, allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useTokenApproval({
+    balance,
+    setTxError,
+    symbol: market?.collateralAsset?.symbol,
     owner: userAddress,
     token: market?.collateralAsset?.address,
     spender: morphoAddress,
@@ -133,32 +133,6 @@ const AddTab: FC<AddTabProps> = ({
     },
     [collateralBalance, market?.collateralAsset?.decimals, resetTransactionStates]
   );
-
-  // Handle success/error notifications and update states
-  useEffect(() => {
-    if (approveTx.txState === 'confirmed') {
-      dispatchSuccess(
-        intl.formatMessage(
-          { id: 'tx.approveSuccess' },
-          { symbol: market?.collateralAsset.symbol || intl.formatMessage({ id: 'common.token' }) }
-        )
-      );
-      console.log('Approval confirmed!');
-    } else if (approveTx.txState === 'error') {
-      dispatchError(
-        intl.formatMessage(
-          { id: 'tx.approveError' },
-          { symbol: market?.collateralAsset.symbol || intl.formatMessage({ id: 'common.tokenLower' }) }
-        )
-      );
-      setTxError(intl.formatMessage({ id: 'tx.approveRetry' }));
-      console.log(approveTx.txError);
-
-      console.error('Approval transaction failed');
-    } else if (approveTx.txState === 'submitted') {
-      console.log('Approval transaction submitted');
-    }
-  }, [approveTx.txState, approveTx.txError, market?.collateralAsset.symbol, intl]);
 
   useEffect(() => {
     if (addCollateralTx.txState === 'confirmed') {
@@ -217,8 +191,6 @@ const AddTab: FC<AddTabProps> = ({
       }
     }
 
-    const assetAddress = market.collateralAsset.address;
-    const marketAddress = morphoAddress;
     const assetDecimals = market.collateralAsset.decimals;
 
     // Round down the amount to ensure we don't try to use more tokens than available
@@ -238,19 +210,9 @@ const AddTab: FC<AddTabProps> = ({
     console.log('Current states - Approved:', isApproved);
 
     try {
-      // Step 1: Approve tokens if not already approved
       if (!isApproved) {
-        console.log('Initiating approve transaction...');
-        await approveTx.sendTransaction({
-          abi: erc20ABIConfig.abi,
-          chainId,
-          address: assetAddress as `0x${string}`,
-          functionName: 'approve',
-          args: [marketAddress as `0x${string}`, amountBN]
-        });
-      }
-      // Step 2: Add collateral if already approved
-      else if (isApproved && market && marketId && userAddress && debouncedAddAmount && !addCollateralTx.isCompleted) {
+        await approveTx.sendApproval();
+      } else if (isApproved && market && marketId && userAddress && debouncedAddAmount && !addCollateralTx.isCompleted) {
         console.log('Initiating add collateral transaction...');
         await addCollateralTx.sendTransaction({
           address: morphoAddress,
@@ -311,6 +273,7 @@ const AddTab: FC<AddTabProps> = ({
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (approveTx.stepLabel) return approveTx.stepLabel;
     if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
@@ -346,6 +309,7 @@ const AddTab: FC<AddTabProps> = ({
     isApproved,
     allowanceError,
     allowanceChecking,
+    approveTx.stepLabel,
     approveTx.txState,
     addCollateralTx.txState,
     market?.collateralAsset.symbol,
@@ -536,6 +500,7 @@ const AddTab: FC<AddTabProps> = ({
         <Box id="add-collateral-status" role="alert" sx={visuallyHidden}>
           {statusMessage}
         </Box>
+        <ApprovalRecovery chainId={chainId} recovery={approveTx.recovery} />
         <Button
           variant="contained"
           color="primary"

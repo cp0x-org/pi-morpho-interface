@@ -19,8 +19,9 @@ export function allowanceRefresh(key: string) {
 function allowanceKey(query: Query) {
   const [scope, params] = query.queryKey;
   if (scope !== 'readContract' || !params || typeof params !== 'object') return;
-  const { functionName, scopeKey } = params as { functionName?: string; scopeKey?: string };
-  if (functionName === 'allowance' && typeof scopeKey === 'string' && scopeKey.startsWith('allowance:')) return scopeKey;
+  // The allowance scope covers direct ERC-20 reads and block-stamped Multicall3 reads.
+  const { scopeKey } = params as { scopeKey?: string };
+  if (typeof scopeKey === 'string' && scopeKey.startsWith('allowance:')) return scopeKey;
 }
 
 // A new block never attaches a new waiter to an existing request. It marks

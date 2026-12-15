@@ -1,10 +1,9 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
 import { Typography, CircularProgress, Paper, Grid, Tabs, Tab, Tooltip, IconButton, Stack, Card } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import ContentCopyIcon from '@mui/icons-material/ContentCopy';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { VaultVersionChip } from 'components/VaultVersionChip';
 import { fetchVault } from '@/api/morphoRest';
 import { useCopyToClipboard } from 'hooks/useCopyToClipboard';
@@ -20,21 +19,25 @@ import { TokenIcon } from 'components/TokenIcon';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useRefreshOnNewBlock } from 'hooks/useRefreshOnNewBlock';
 import { vaultConfig } from '@/appconfig/abi/Vault';
-import { formatUnits } from 'viem';
+import { formatUnits, getAddress, isAddress } from 'viem';
 import TabPanel from './components/TabPanel';
 import { FormattedMessage, useIntl } from 'react-intl';
 
 export default function VaultDetailsPage() {
   const intl = useIntl();
-  const { vaultAddress } = useParams<{ vaultAddress: string }>();
+  const { vaultAddress: routeAddress } = useParams<{ vaultAddress: string }>();
+  const vaultAddress = routeAddress && isAddress(routeAddress, { strict: false }) ? getAddress(routeAddress) : undefined;
   const [searchParams] = useSearchParams();
   const targetChainId = Number(searchParams.get('chainId')) || undefined;
-  const navigate = useNavigate();
   const [tabValue, setTabValue] = useState(0);
   const { copySuccessMsg, copyToClipboard } = useCopyToClipboard();
   const { address: userAddress } = useAccount();
 
-  const { data: vault, isLoading: loading, error } = useQuery({
+  const {
+    data: vault,
+    isLoading: loading,
+    error
+  } = useQuery({
     queryKey: ['morpho', 'vault', targetChainId, vaultAddress?.toLowerCase()],
     queryFn: () => fetchVault(vaultAddress!, targetChainId),
     enabled: !!vaultAddress,
@@ -60,7 +63,7 @@ export default function VaultDetailsPage() {
     refetch: refetchVaultBalance
   } = useReadContract({
     abi: vaultConfig.abi,
-    address: vaultAddress as `0x${string}` | undefined,
+    address: vaultAddress,
     chainId: vaultChainId,
     functionName: 'maxWithdraw',
     args: userAddress ? [userAddress] : undefined,
@@ -68,11 +71,6 @@ export default function VaultDetailsPage() {
       enabled: !!userAddress && !!vaultAddress && !!vaultChainId
     }
   });
-  const formattedVaultBalance = useMemo(() => {
-    if (!vaultBalance || !vault) return '0';
-    return formatUnits(vaultBalance as bigint, vault.asset.decimals);
-  }, [vaultBalance, vault]);
-
   if (loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', padding: 4 }}>
@@ -91,7 +89,7 @@ export default function VaultDetailsPage() {
     );
   }
 
-  if (!vault) {
+  if (!vault || !vaultAddress) {
     return (
       <Box sx={{ padding: 2 }}>
         <Typography variant="h5" component="p" role="alert" color="error">
@@ -274,23 +272,15 @@ export default function VaultDetailsPage() {
                   aria-label={intl.formatMessage({ id: 'vault.tabsAria' })}
                   variant="fullWidth"
                 >
-                  <Tab
-                    label={intl.formatMessage({ id: 'vault.tabDeposit' })}
-                    id="vault-tab-0"
-                    aria-controls="vault-tabpanel-0"
-                  />
-                  <Tab
-                    label={intl.formatMessage({ id: 'vault.tabWithdraw' })}
-                    id="vault-tab-1"
-                    aria-controls="vault-tabpanel-1"
-                  />
+                  <Tab label={intl.formatMessage({ id: 'vault.tabDeposit' })} id="vault-tab-0" aria-controls="vault-tabpanel-0" />
+                  <Tab label={intl.formatMessage({ id: 'vault.tabWithdraw' })} id="vault-tab-1" aria-controls="vault-tabpanel-1" />
                 </Tabs>
               </Box>
               <TabPanel value={tabValue} index={0} idPrefix="vault">
-                <DepositTab vaultAddress={vaultAddress as string} vaultData={vault} chainId={vaultChainId} />
+                <DepositTab vaultAddress={vaultAddress} vaultData={vault} chainId={vaultChainId} />
               </TabPanel>
               <TabPanel value={tabValue} index={1} idPrefix="vault">
-                <WithdrawTab vaultAddress={vaultAddress as string} vaultData={vault} chainId={vaultChainId} />
+                <WithdrawTab vaultAddress={vaultAddress} vaultData={vault} chainId={vaultChainId} />
               </TabPanel>
             </Paper>
           </Grid>

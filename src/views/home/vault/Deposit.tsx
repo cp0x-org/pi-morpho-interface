@@ -6,7 +6,7 @@ import { useAccount, useReadContract } from 'wagmi';
 import { erc20ABIConfig } from '@/appconfig/abi/ERC20';
 import { vaultConfig } from '@/appconfig/abi/Vault';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
-import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
+import { useTokenApproval } from 'hooks/useTokenApproval';
 import { useDebounce } from 'hooks/useDebounce';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
 import { useRefreshAfterTransaction } from 'hooks/useRefreshAfterTransaction';
@@ -14,6 +14,7 @@ import { BalanceReadError } from 'components/BalanceReadError';
 
 import { formatUnits, parseUnits } from 'viem';
 import ApprovalLabel from 'components/ApprovalLabel';
+import ApprovalRecovery from 'components/ApprovalRecovery';
 import { TokenIcon } from 'components/TokenIcon';
 import { CustomInput } from 'components/CustomInput';
 import { INPUT_DECIMALS } from '@/appconfig';
@@ -39,27 +40,12 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
   const [localBalance, setLocalBalance] = useState<bigint | undefined>(undefined);
 
   // Use transaction hooks
-  const approveTx = useWriteTransaction();
   const depositTx = useWriteTransaction();
   // Re-reads the token balance, the allowance and the page's vault balance after a deposit, now and a few blocks later.
   const refreshAfterTransaction = useRefreshAfterTransaction(chainId);
 
-  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
-    owner: userAddress,
-    token: vaultData?.asset?.address,
-    spender: vaultAddress,
-    chainId,
-    input: depositAmount,
-    settled: debouncedDepositAmount,
-    amount: parseAmountOrZero(debouncedDepositAmount, vaultData?.asset?.decimals ?? 0)
-  });
-
   // Read user's token balance
-  const {
-    data: tokenBalance,
-    isError: isBalanceError,
-    refetch: refetchBalance
-  } = useReadContract({
+  const balance = useReadContract({
     abi: erc20ABIConfig.abi,
     chainId,
     address: vaultData?.asset.address as `0x${string}` | undefined,
@@ -68,6 +54,20 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     query: {
       enabled: !!userAddress && !!vaultData
     }
+  });
+  const { data: tokenBalance, isError: isBalanceError, refetch: refetchBalance } = balance;
+
+  const { approveTx, allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useTokenApproval({
+    balance,
+    setTxError,
+    symbol: vaultData?.asset?.symbol,
+    owner: userAddress,
+    token: vaultData?.asset?.address,
+    spender: vaultAddress,
+    chainId,
+    input: depositAmount,
+    settled: debouncedDepositAmount,
+    amount: parseAmountOrZero(debouncedDepositAmount, vaultData?.asset?.decimals ?? 0)
   });
 
   useEffect(() => {
@@ -115,29 +115,6 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     [rawTokenBalance, vaultData?.asset.decimals, resetTransactionStates]
   );
 
-  useEffect(() => {
-    if (approveTx.txState === 'confirmed') {
-      // Update approval status when confirmed in blockchain
-
-      // Show success message only after blockchain confirmation
-      dispatchSuccess(
-        intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: vaultData?.asset.symbol || intl.formatMessage({ id: 'common.token' }) })
-      );
-      console.log('Approval confirmed in blockchain!');
-    } else if (approveTx.txState === 'error') {
-      dispatchError(
-        intl.formatMessage(
-          { id: 'tx.approveError' },
-          { symbol: vaultData?.asset.symbol || intl.formatMessage({ id: 'common.tokenLower' }) }
-        )
-      );
-      setTxError(intl.formatMessage({ id: 'tx.approveRetry' }));
-      console.error('Approval transaction failed');
-    } else if (approveTx.txState === 'submitted') {
-      console.log('Approval transaction submitted, waiting for blockchain confirmation...');
-    }
-  }, [approveTx.txState, vaultData?.asset.symbol, intl]);
-
   // Handle deposit transaction states
   useEffect(() => {
     if (depositTx.txState === 'confirmed') {
@@ -180,7 +157,6 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     }
 
     try {
-      const assetAddress = vaultData.asset.address;
       const assetDecimals = vaultData.asset.decimals;
 
       // переводим строку напрямую в BigInt (без float!)
@@ -194,21 +170,9 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
 
       if (amountBN <= 0n) return;
 
-      // Step 1: Approve
       if (!isApproved) {
-        console.log('Initiating approval transaction...');
-        await approveTx.sendTransaction({
-          abi: erc20ABIConfig.abi,
-          chainId,
-          address: assetAddress as `0x${string}`,
-          functionName: 'approve',
-          args: [vaultAddress as `0x${string}`, amountBN]
-        });
-        // Wait for approval to be confirmed before continuing
-        // The confirmation will be handled in the useEffect hook
-      }
-      // Step 2: Deposit
-      else if (!depositTx.isCompleted) {
+        await approveTx.sendApproval();
+      } else if (!depositTx.isCompleted) {
         console.log('Initiating deposit transaction...');
         await depositTx.sendTransaction({
           abi: vaultConfig.abi,
@@ -240,6 +204,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (approveTx.stepLabel) return approveTx.stepLabel;
     if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
@@ -274,7 +239,17 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
     }
 
     return intl.formatMessage({ id: 'deposit.button' });
-  }, [depositAmount, isApproved, allowanceError, allowanceChecking, approveTx.txState, depositTx.txState, vaultData?.asset.symbol, intl]);
+  }, [
+    depositAmount,
+    isApproved,
+    allowanceError,
+    allowanceChecking,
+    approveTx.stepLabel,
+    approveTx.txState,
+    depositTx.txState,
+    vaultData?.asset.symbol,
+    intl
+  ]);
 
   // Determine if button should be disabled
   const isButtonDisabled = useCallback(() => {
@@ -450,6 +425,7 @@ const DepositTab: FC<DepositProps> = ({ vaultAddress, vaultData, chainId }) => {
         <Box id="vault-deposit-status" role="alert" sx={visuallyHidden}>
           {statusMessage}
         </Box>
+        <ApprovalRecovery chainId={chainId} recovery={approveTx.recovery} />
         <Button
           variant="contained"
           color="primary"

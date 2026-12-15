@@ -31,8 +31,8 @@ globalThis.Buffer = Buffer;
 
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onSuccess: (_data, query) => {
-      if (query.queryKey[0] === 'waitForTransactionReceipt' && query.state.dataUpdateCount === 1) refreshAllowances();
+    onSuccess: (data, query) => {
+      if (query.queryKey[0] === 'waitForTransactionReceipt' && query.state.dataUpdateCount === 1) refreshAllowances(data);
     }
   })
 });

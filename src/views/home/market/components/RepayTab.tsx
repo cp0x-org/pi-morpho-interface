@@ -10,11 +10,12 @@ import { AccrualPosition, Market, MarketParams, MathLib } from '@morpho-org/blue
 import { Time } from '@morpho-org/morpho-ts';
 import { morphoContractConfig } from '@/appconfig/abi/Morpho';
 import { dispatchError, dispatchSuccess } from 'utils/snackbar';
-import { useAllowanceCheck } from 'hooks/useAllowanceCheck';
+import { useTokenApproval } from 'hooks/useTokenApproval';
 import { useDebounce } from 'hooks/useDebounce';
 import { BalanceReadError } from 'components/BalanceReadError';
 import { useWriteTransaction } from 'hooks/useWriteTransaction';
 import ApprovalLabel from 'components/ApprovalLabel';
+import ApprovalRecovery from 'components/ApprovalRecovery';
 import { TokenIcon } from 'components/TokenIcon';
 import { CustomInput } from 'components/CustomInput';
 import Divider from '@mui/material/Divider';
@@ -83,15 +84,10 @@ const RepayTab: FC<RepayTabProps> = ({
   const morphoAddress = getMorphoAddress(chainId);
 
   // Transaction hooks
-  const approveTx = useWriteTransaction();
   const repayTx = useWriteTransaction();
 
   // Read user's loan token balance
-  const {
-    data: userBalance,
-    isError: isUserBalanceError,
-    refetch: refetchUserBalance
-  } = useReadContract({
+  const balance = useReadContract({
     abi: erc20ABIConfig.abi,
     chainId,
     address: market?.loanAsset.address as `0x${string}` | undefined,
@@ -101,6 +97,7 @@ const RepayTab: FC<RepayTabProps> = ({
       enabled: !!userAddress && !!market?.loanAsset
     }
   });
+  const { data: userBalance, isError: isUserBalanceError, refetch: refetchUserBalance } = balance;
 
   const loanBalanceBN = useMemo(() => {
     if (!accrualPosition?.borrowShares || !sdkMarket) return 0n;
@@ -140,13 +137,18 @@ const RepayTab: FC<RepayTabProps> = ({
     return formatUnits(userBalance as bigint, market?.loanAsset?.decimals ? market?.loanAsset?.decimals : 0);
   }, [userBalance, market]);
 
-  const { allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useAllowanceCheck({
+  const { approveTx, allowanceChecking, allowanceError, isApproved, ready, refetchAllowance } = useTokenApproval({
+    balance,
+    setTxError,
+    symbol: market?.loanAsset?.symbol,
     owner: userAddress,
     token: market?.loanAsset?.address,
     spender: morphoAddress,
     chainId,
     input: repayAmount,
     settled: debouncedRepayAmount,
+    spendAmount: parseAmountOrZero(debouncedRepayAmount, market?.loanAsset?.decimals ?? 0),
+    approvalAmount: activePercentage === 100 ? maxPlan?.approveAmount : undefined,
     amount:
       activePercentage === 100 && maxPlan
         ? maxPlan.requiredAllowance
@@ -209,28 +211,6 @@ const RepayTab: FC<RepayTabProps> = ({
     }
   }, [repayTx.txState, resetTransactionStates]);
 
-  // Handle approve transaction success/error
-  useEffect(() => {
-    if (approveTx.txState === 'confirmed') {
-      dispatchSuccess(
-        intl.formatMessage({ id: 'tx.approveSuccess' }, { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.token' }) })
-      );
-      console.log('Approval confirmed!');
-    } else if (approveTx.txState === 'error') {
-      dispatchError(
-        intl.formatMessage(
-          { id: 'tx.approveError' },
-          { symbol: market?.loanAsset.symbol || intl.formatMessage({ id: 'common.tokenLower' }) }
-        )
-      );
-      setTxError(intl.formatMessage({ id: 'tx.approveRetry' }));
-      console.error('Approval transaction failed');
-      console.error(approveTx.txError);
-    } else if (approveTx.txState === 'submitted') {
-      console.log('Approval transaction submitted');
-    }
-  }, [approveTx.txState, approveTx.txError, market?.loanAsset.symbol, intl]);
-
   // Handle repay transaction success/error
   useEffect(() => {
     if (repayTx.txState === 'confirmed') {
@@ -284,8 +264,6 @@ const RepayTab: FC<RepayTabProps> = ({
       }
     }
 
-    const assetAddress = market.loanAsset.address;
-    const marketAddress = morphoAddress;
     const assetDecimals = market.loanAsset.decimals;
 
     // Round down the amount to ensure we don't try to use more tokens than available
@@ -297,7 +275,6 @@ const RepayTab: FC<RepayTabProps> = ({
     let sharesAmountBN = 0n;
     let amountBN = parseUnits(normalizePointAmount(debouncedRepayAmount), assetDecimals);
     // let amountBN = BigInt(Math.floor(roundedAmount * 10 ** assetDecimals));
-    let approveAmountBN = amountBN;
 
     if (activePercentage === 100 && maxPlan) {
       // Send what the field shows; when the chain has moved so that it no longer stands, show the new plan instead and
@@ -310,23 +287,12 @@ const RepayTab: FC<RepayTabProps> = ({
       }
       amountBN = maxPlan.assets;
       sharesAmountBN = maxPlan.shares;
-      approveAmountBN = maxPlan.approveAmount;
     }
 
     try {
-      // Step 1: Approve tokens if not already approved
       if (!isApproved) {
-        console.log('Initiating approve transaction...');
-        await approveTx.sendTransaction({
-          abi: erc20ABIConfig.abi,
-          chainId,
-          address: assetAddress as `0x${string}`,
-          functionName: 'approve',
-          args: [marketAddress as `0x${string}`, approveAmountBN]
-        });
-      }
-      // Step 2: Repay loan if already approved
-      else if (isApproved && market && marketId && userAddress && repayAmount && !repayTx.isCompleted) {
+        await approveTx.sendApproval();
+      } else if (isApproved && market && marketId && userAddress && repayAmount && !repayTx.isCompleted) {
         console.log('Initiating repay loan transaction...');
         await repayTx.sendTransaction({
           address: morphoAddress,
@@ -393,6 +359,7 @@ const RepayTab: FC<RepayTabProps> = ({
 
   // Get button text based on transaction states
   const getButtonText = useCallback(() => {
+    if (approveTx.stepLabel) return approveTx.stepLabel;
     if (allowanceError) return intl.formatMessage({ id: 'common.retryAllowance', defaultMessage: 'Retry allowance check' });
     // Show checking status when amount is being debounced
     if (allowanceChecking) {
@@ -428,6 +395,7 @@ const RepayTab: FC<RepayTabProps> = ({
     isApproved,
     allowanceError,
     allowanceChecking,
+    approveTx.stepLabel,
     approveTx.txState,
     repayTx.txState,
     market?.loanAsset.symbol,
@@ -661,6 +629,7 @@ const RepayTab: FC<RepayTabProps> = ({
         <Box id="repay-status" role="alert" sx={visuallyHidden}>
           {statusMessage}
         </Box>
+        <ApprovalRecovery chainId={chainId} recovery={approveTx.recovery} />
         <Button
           variant="contained"
           color="primary"

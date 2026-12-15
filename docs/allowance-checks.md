@@ -39,3 +39,57 @@ these four forms.
 Test with a return to the previous input, a clear, zero allowance, a missing
 quote, a changed account or network and another spender. No test signs a
 transaction.
+
+## Ethereum USDT
+
+The Ethereum USDT contract rejects a nonzero approval while the same payer
+has a nonzero allowance for the spender. Identify it by chain ID and token
+address. Supply, repay and collateral use the Blue contract as spender.
+Vault deposits use the vault. The connected wallet pays even when acting
+for someone else.
+
+| State | Decision for the current form |
+|---|---|
+| Input changing, wrong wallet or network, missing or stale read | No transaction. An allowance retry only reads. |
+| Missing, refreshing or insufficient USDT balance | Do not revoke, grant or spend. Compare base units against the spend before any interest buffer on the Max approval. |
+| Allowance covers the required amount | Offer the market or vault action directly. |
+| Positive but insufficient Ethereum USDT allowance | Show Reset USDT approval. Request only `approve(spender, 0)`. |
+| Approval pending | While the wallet prompt or receipt is pending, block a second approval and any spend for the same chain, payer, token and spender, including after a tab switch. Leave other spenders independent. |
+| RPC failure, incomplete receipt or timeout after submission | Keep the pending request. Offer a bounded receipt check for its hash. Do not repeat the wallet request. |
+| Reverted transaction | Refresh from the receipt block, report the failure and release the pending request. |
+| Reset confirmed | Require an Approval event from USDT for this payer, spender and zero before reporting success. Recheck the allowance. |
+| Replacement or cancellation | A successful receipt without the matching event does not prove approval. A wallet can modify a grant. Use the actual allowance for the next decision. |
+| Lagging RPC | Compare the block returned with the allowance against the highest Ethereum receipt block in this session. Older reads only offer retry. |
+| Zero allowance | Offer Approve for the original approval amount, including the existing Max repay calculation. |
+| Other tokens with an insufficient allowance | Keep the single approval step. |
+| Rejection, edit, account change or remount | Recompute from the current inputs and allowance. Never continue a saved sequence. |
+
+Each transaction needs a separate click. Test the exact arguments for both
+steps, the equality boundary, a different spender, a different network,
+an unrelated token and a delayed read across a receipt.
+
+The query cache records the receipt block before starting the new generation.
+The block belongs to the chain, so changing the amount, choosing Max again
+or remounting the form cannot clear it. After a receipt, Ethereum USDT reads
+use Multicall3 to get the block number and allowance in one call. The
+allowance may change again, even within the same block. Comparing it with
+the originally requested amount would reject valid updates.
+
+The query client owns in-flight approvals for the current page session. Each
+form observes the matching request regardless of its amount. A tab switch
+does not stop receipt tracking. Each approval starts from a click with
+automatic transaction retries disabled. Normalize valid addresses before
+encoding so alternate casing in a vault URL cannot break rendering.
+
+The replacement lookup and receipt polling share one three-minute window.
+A missing hash on one RPC
+does not prove that the wallet dropped the transaction. After an inconclusive
+check, the form links to the submitted hash and waits for a manual check.
+For ordinary Ethereum nonces, retain the observed sender and nonce across
+checks. When the nonce was consumed between checks, locate the first block
+that consumed it and verify the matching receipt. A nonce change alone
+cannot confirm an approval. Without an observed transaction or receipt,
+there is no reliable nonce to use for replacement detection. On Tempo and
+for nonstandard transaction types, only check the submitted hash. The
+account transaction count cannot identify a keyed nonce replacement.
+This protection lasts for the current page session, including tab switches.
