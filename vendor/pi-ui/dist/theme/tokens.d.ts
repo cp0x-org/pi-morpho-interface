@@ -34,6 +34,7 @@ export declare const colors: {
     readonly greenBg: "#182a22";
     readonly red: "#ff5c6f";
     readonly amber: "#e0a83c";
+    readonly orange: "#f2865b";
     readonly backdrop: "rgba(0,0,0,.55)";
 };
 export declare const radius: {

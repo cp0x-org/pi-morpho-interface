@@ -24,6 +24,7 @@ var e = "#16161f", t = {
 	greenBg: "#182a22",
 	red: "#ff5c6f",
 	amber: "#e0a83c",
+	orange: "#f2865b",
 	backdrop: "rgba(0,0,0,.55)"
 }, n = {
 	tag: 6,
