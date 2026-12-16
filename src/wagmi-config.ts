@@ -1,43 +1,15 @@
-import {
-  mainnet,
-  base,
-  polygon,
-  unichain,
-  arbitrum,
-  optimism,
-  worldchain,
-  hyperEvm,
-  katana,
-  monad,
-  stable,
-  tempo,
-  Chain
-} from 'wagmi/chains';
+import { unichain, worldchain, hyperEvm, katana, monad, stable, tempo, arc, xLayer, Chain } from 'wagmi/chains';
 import { getDefaultConfig, Chain as RainbowKitChain } from '@rainbow-me/rainbowkit';
 import { fallback, http, Transport } from 'viem';
 
 import { robinhood } from './chains/robinhood';
+import { supportedChains } from './chains/supported';
 import { RuntimeConfig } from './runtime-config';
+
+export { supportedChains, isSupportedChainId } from './chains/supported';
 
 // Public WalletConnect Cloud project id (it is sent to wallets anyway); `public/config.js` can override it.
 const DEFAULT_WALLETCONNECT_PROJECT_ID = '3bd0ad741725d54fbc9a4c7b6545720e';
-
-/** Chains the interface supports, in the order wallets list them. */
-export const supportedChains: readonly [Chain, ...Chain[]] = [
-  mainnet,
-  base,
-  polygon,
-  unichain,
-  arbitrum,
-  optimism,
-  worldchain,
-  hyperEvm,
-  katana,
-  monad,
-  stable,
-  tempo,
-  robinhood
-];
 
 // RainbowKit ships icons only for a few well-known chains (Ethereum, Base, Polygon, Arbitrum, Optimism, ...); the rest
 // would show up blank in the network switcher, so they take the icons from public/chains/<id>.jpg.
@@ -49,7 +21,9 @@ const CHAINS_WITHOUT_RAINBOWKIT_ICON = new Set<number>([
   monad.id,
   stable.id,
   tempo.id,
-  robinhood.id
+  robinhood.id,
+  arc.id,
+  xLayer.id
 ]);
 
 const withIcon = (chain: Chain): RainbowKitChain =>

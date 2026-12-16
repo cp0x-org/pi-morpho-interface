@@ -3,6 +3,7 @@ import { useIntl } from 'react-intl';
 import { useAccount, useSwitchChain } from 'wagmi';
 
 import { getChainName } from 'utils/chains';
+import { isSupportedChainId } from '@/chains/supported';
 import { dispatchError, dispatchInfo, dispatchSuccess } from 'utils/snackbar';
 
 const isForeground = () => document.visibilityState === 'visible' && document.hasFocus();
@@ -41,7 +42,8 @@ export const useWalletChainSync = (targetChainId?: number) => {
   }, []);
 
   useEffect(() => {
-    if (!targetChainId || !walletChainId) return;
+    // A chain wagmi does not know cannot be switched to (switchChain would throw ChainNotConfiguredError).
+    if (!isSupportedChainId(targetChainId) || !walletChainId) return;
     if (walletChainId === targetChainId) {
       // Switching away from here later, by hand, is followed again.
       requested.current = undefined;

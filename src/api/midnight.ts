@@ -4,6 +4,7 @@ import type { FetchBookQuoteParams, MidnightApiBookMarket, MidnightApiPriceLevel
 
 import { getMidnightApiBaseUrl } from './constants';
 import { isExpectedMidnightAddress } from 'utils/midnight';
+import { isSupportedChainId } from '@/chains/supported';
 import type {
   MidnightApiErrorResponse,
   MidnightBook,
@@ -219,12 +220,18 @@ export const getMarkets = async (
       ),
     maxPages
   );
-  return markets.map(normalizeMarket);
+  // Markets on chains wagmi does not know cannot be read or traded here.
+  return markets.map(normalizeMarket).filter((market) => isSupportedChainId(market.chainId));
 };
 
 export const getMarket = async (marketId: Hex, signal?: AbortSignal): Promise<MidnightMarket> => {
   const response = await request<MidnightItemResponse<MidnightMarketResponse>>(`markets/${marketId}`, undefined, signal);
-  return normalizeMarket(response.data);
+  const market = normalizeMarket(response.data);
+  // Shown as "not found" (like an unknown id) instead of crashing on the chain-bound reads of the page.
+  if (!isSupportedChainId(market.chainId)) {
+    throw new MidnightApiError({ status: 404, code: 'UNSUPPORTED_CHAIN', message: `Chain ${market.chainId} is not supported` });
+  }
+  return market;
 };
 
 export const getMarketState = async (marketId: Hex, signal?: AbortSignal): Promise<MidnightMarketState> => {
@@ -401,7 +408,7 @@ export const getBooks = async (marketIds: Hex[], { deep = false, depth = 100, si
   );
   const books = responses
     .flatMap((response) => response.data)
-    .filter((book) => isExpectedMidnightAddress(book.chainId, book.midnight))
+    .filter((book) => isSupportedChainId(book.chainId) && isExpectedMidnightAddress(book.chainId, book.midnight))
     .map(normalizeBook);
 
   if (!deep) return books;

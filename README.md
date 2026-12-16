@@ -31,7 +31,7 @@ RPC endpoints are not part of the build: `index.html` loads `/config.js` before 
 cp public/config.example.js public/config.js   # git-ignored, put your own RPC URLs (with keys) here
 ```
 
-`rpcUrls` maps a chain id to one URL or a list of URLs; a chain left out keeps the public endpoint from its viem definition. `walletConnectProjectId` is optional. Supported networks: Ethereum, Base, Polygon, Unichain, Arbitrum One, OP Mainnet, World Chain, HyperEVM, Katana, Monad, Stable, Tempo and Robinhood Chain.
+`rpcUrls` maps a chain id to one URL or a list of URLs; a chain left out keeps the public endpoint from its viem definition. `walletConnectProjectId` is optional. Supported networks: Ethereum, Base, Polygon, Unichain, Arbitrum One, OP Mainnet, World Chain, HyperEVM, Katana, Monad, Stable, Tempo, Robinhood Chain, Arc and X Layer. Markets and vaults on any other chain the Morpho API lists (e.g. Alpen) are hidden.
 
 ### Docker
 

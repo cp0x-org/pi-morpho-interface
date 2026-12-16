@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { useAccount, usePublicClient, useSendTransaction, useSwitchChain, useWriteContract } from 'wagmi';
 import type { Abi, Address, Hex } from 'viem';
 
+import { isSupportedChainId } from '@/chains/supported';
+
 export interface ContractTxRequest {
   chainId: number;
   address: Address;
@@ -41,7 +43,11 @@ type WriteParameters = Parameters<ReturnType<typeof useWriteContract>['writeCont
  */
 export const useTxSteps = (chainId: number) => {
   const { address, chainId: walletChainId } = useAccount();
-  const publicClient = usePublicClient({ chainId });
+  // usePublicClient throws during render for a chain wagmi does not know; without a client the steps report
+  // "No RPC connection" instead. Never fall back to another chain's client: simulations would run on the wrong chain.
+  const supported = isSupportedChainId(chainId);
+  const chainClient = usePublicClient({ chainId: supported ? chainId : undefined });
+  const publicClient = supported ? chainClient : undefined;
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
   const { switchChainAsync } = useSwitchChain();
