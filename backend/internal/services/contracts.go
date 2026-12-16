@@ -17,6 +17,12 @@ type Proxy interface {
 	HandleBatch(ctx context.Context, reqs []entities.Request) []entities.BatchItem
 }
 
+// UthOracle reads oracle analyses from the UTH API with the server-side key.
+type UthOracle interface {
+	Configured() bool
+	Oracle(ctx context.Context, chainID, address string) (entities.UthResponse, error)
+}
+
 // Warmer keeps the cache fresh on a schedule.
 type Warmer interface {
 	// Run blocks until ctx is cancelled, refreshing every interval.

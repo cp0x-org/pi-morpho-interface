@@ -5,7 +5,8 @@ API (`backend/`) and Redis for the proxy's cache. The host nginx terminates TLS 
 
 ```
 browser ── https ──▶ host nginx ──┬── /            ──▶ frontend :3007 (container :80)
-                                  └── /morpho-api/ ──▶ proxy    :8080 ──▶ private.api.morpho.org (x-api-key)
+                                  ├── /morpho-api/ ──▶ proxy    :8080 ──▶ private.api.morpho.org (x-api-key)
+                                  └── /uth-api/    ──▶ proxy    :8080 ──▶ uth.unvariant.io/api (Bearer)
                                                             └── redis
 ```
 
@@ -55,12 +56,22 @@ docker compose pull && docker compose up -d
 
 Redis keeps the cache across proxy restarts, so an upgrade does not start from a cold cache.
 
-## Where the key lives
+## Where the keys live
 
-`MORPHO_REST_PRIVATE_API_KEY` is read by the proxy container only (from `.env` via `env_file`). The frontend
-container never receives it: its nginx config is replaced by `nginx/frontend.conf.template`, which forwards
-`/morpho-api/` to the proxy instead of to Morpho. Do not put the key into `config.js` or any `VITE_*`
-variable, those are shipped to the browser.
+`MORPHO_REST_PRIVATE_API_KEY` and `UTH_ORACLE_API_KEY` are read by the proxy container only (from `.env` via
+`env_file`). The frontend container never receives them: its nginx config is replaced by
+`nginx/frontend.conf.template`, which forwards `/morpho-api/` and `/uth-api/` to the proxy. Do not put a key
+into `config.js` or any `VITE_*` variable, those are shipped to the browser.
+
+Set `CORS_ORIGINS=https://morpho.cp0x.com`: the proxy then answers CORS for that origin only and refuses
+(403) browser requests from any other site before a key-bearing upstream call is made. Non-browser clients
+are bounded by `UTH_RPS` / `UTH_BURST` instead. After changing `.env`: `docker compose up -d` (no new image).
+
+```bash
+curl -s http://127.0.0.1:8080/uth-api/status                                     # {"apiKeyConfigured":true}
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://evil.example' \
+  http://127.0.0.1:8080/uth-api/status                                           # 403
+```
 
 ## Order of merges
 

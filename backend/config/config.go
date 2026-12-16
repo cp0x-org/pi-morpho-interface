@@ -18,6 +18,7 @@ type Config struct {
 	HTTP    HTTP
 	Log     Log
 	Morpho  Morpho
+	Uth     Uth
 	Proxy   Proxy
 	Cache   Cache
 	Refresh Refresh
@@ -55,6 +56,21 @@ type Morpho struct {
 	CooldownMax time.Duration `env:"UPSTREAM_COOLDOWN_MAX" envDefault:"10m"`
 }
 
+// Uth is the UTH (unvariant) oracle API behind the Oracle Structure tab. The key stays in the proxy
+// and is sent upstream as a Bearer token; the browser only learns whether it is configured.
+type Uth struct {
+	APIKey string `env:"UTH_ORACLE_API_KEY"`
+	// LegacyAPIKey is the UTH project's own name for the same key, used when UTH_ORACLE_API_KEY is empty.
+	LegacyAPIKey string `env:"ORACLE_FRONTEND_API_KEY"`
+	// api.uth.unvariant.io serves a 503 page; the frontend host forwards /api to the backend.
+	UpstreamURL string        `env:"UTH_UPSTREAM_URL" envDefault:"https://uth.unvariant.io/api"`
+	Prefix      string        `env:"UTH_PREFIX"       envDefault:"/uth-api"`
+	Timeout     time.Duration `env:"UTH_TIMEOUT"      envDefault:"30s"`
+	// Upper bound on calls made with the key, all visitors together.
+	RPS   float64 `env:"UTH_RPS"   envDefault:"5"`
+	Burst int     `env:"UTH_BURST" envDefault:"20"`
+}
+
 // Proxy controls how incoming requests are mapped onto the upstream.
 type Proxy struct {
 	// Prefix is stripped from the incoming path (the frontend calls same-origin /morpho-api/v0/...).
@@ -62,7 +78,9 @@ type Proxy struct {
 	Prefix string `env:"PROXY_PREFIX" envDefault:"/morpho-api"`
 	// Bypass lists path substrings that are never cached (per-user data).
 	Bypass []string `env:"CACHE_BYPASS" envDefault:"/users/,/positions,/midnight/"`
-	// CORSOrigins enables CORS for the listed origins; leave empty when the proxy is same-origin.
+	// CORSOrigins lists the origins allowed to call the proxy (e.g. https://morpho.cp0x.com). When set,
+	// CORS headers are sent for them only and any request carrying another Origin, or a cross-site
+	// browser request without one, is refused with 403. Leave empty for local development only.
 	CORSOrigins []string `env:"CORS_ORIGINS"`
 }
 
@@ -104,6 +122,13 @@ func New() (*Config, error) {
 		} else {
 			cfg.Morpho.UpstreamURL = publicUpstream
 		}
+	}
+
+	if cfg.Uth.APIKey == "" {
+		cfg.Uth.APIKey = cfg.Uth.LegacyAPIKey
+	}
+	if cfg.Uth.RPS <= 0 || cfg.Uth.Burst < 1 {
+		return nil, fmt.Errorf("config - UTH_RPS must be > 0 and UTH_BURST >= 1")
 	}
 
 	if cfg.Refresh.Concurrency < 1 {
