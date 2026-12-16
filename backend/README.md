@@ -114,7 +114,10 @@ All settings are environment variables; see `.env.example`. The important ones:
 | `CACHE_TRACK_KEEP` | `24h` | Keep refreshing a request this long after a client last asked for it |
 | `CACHE_BYPASS` | `/users/,/positions,/midnight/` | Path substrings that are never cached |
 | `PROXY_PREFIX` | `/morpho-api` | Prefix stripped from incoming paths |
-| `CORS_ORIGINS` | empty | Enable CORS when the frontend lives on another origin |
+| `CORS_ORIGINS` | empty | Allowed origins (prod: `https://morpho.cp0x.com`): CORS headers for them only, 403 for browser requests from any other origin |
+| `UTH_ORACLE_API_KEY` | empty | UTH oracle API key (falls back to `ORACLE_FRONTEND_API_KEY`); sent upstream as `Bearer`, never to the browser |
+| `UTH_UPSTREAM_URL` | `https://uth.unvariant.io/api` | UTH API base |
+| `UTH_RPS` / `UTH_BURST` | `5` / `20` | Cap on key-bearing UTH calls, all visitors together; over it a fast 429 |
 | `REDIS_URL` | empty | Use Redis instead of the in-memory cache |
 
 ## Layout

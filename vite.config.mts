@@ -35,12 +35,16 @@ export default defineConfig(({ mode }) => {
               rewrite: (path) => path.replace(/^\/morpho-api/, ''),
               headers: morphoApiKey ? { 'x-api-key': morphoApiKey } : undefined
             },
-        '/uth-api/': {
-          target: 'https://api.uth.unvariant.io',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/uth-api/, '/api'),
-          headers: uthOracleApiKey ? { Authorization: `Bearer ${uthOracleApiKey}` } : undefined
-        }
+        // With the Go proxy the UTH key lives there (UTH_ORACLE_API_KEY in backend/.env), as in production.
+        '/uth-api/': morphoApiProxy
+          ? { target: morphoApiProxy, changeOrigin: true }
+          : {
+              // api.uth.unvariant.io does not serve the API; the frontend host forwards /api to the backend
+              target: 'https://uth.unvariant.io',
+              changeOrigin: true,
+              rewrite: (path) => path.replace(/^\/uth-api/, '/api'),
+              headers: uthOracleApiKey ? { Authorization: `Bearer ${uthOracleApiKey}` } : undefined
+            }
       }
     },
     build: {
@@ -77,6 +81,8 @@ export default defineConfig(({ mode }) => {
       {
         name: 'uth-api-status',
         configureServer(server) {
+          // the Go proxy answers /uth-api/status itself
+          if (morphoApiProxy) return;
           server.middlewares.use('/uth-api/status', (_req, res) => {
             res.statusCode = 200;
             res.setHeader('Content-Type', 'application/json');

@@ -56,6 +56,18 @@ func Run(cfg *config.Config) {
 		l.Fatal(fmt.Errorf("app - Run - webapi.NewMorpho: %w", err))
 	}
 
+	uth, err := webapi.NewUth(webapi.UthOptions{
+		UpstreamURL: cfg.Uth.UpstreamURL,
+		APIKey:      cfg.Uth.APIKey,
+		Timeout:     cfg.Uth.Timeout,
+		RPS:         cfg.Uth.RPS,
+		Burst:       cfg.Uth.Burst,
+	})
+	if err != nil {
+		l.Fatal(fmt.Errorf("app - Run - webapi.NewUth: %w", err))
+	}
+	l.Info("app - uth oracle api: %s (api key: %t), cors origins: %v", cfg.Uth.UpstreamURL, uth.Configured(), cfg.Proxy.CORSOrigins)
+
 	// Services
 	proxySvc := proxy.New(store, upstream, cfg.Cache.TTL, cfg.Proxy.Bypass, l)
 	warmerSvc := warmer.New(proxySvc, store, warmer.Options{
@@ -80,7 +92,7 @@ func Run(cfg *config.Config) {
 		httpserver.WriteTimeout(cfg.HTTP.WriteTimeout),
 		httpserver.AppName(cfg.App.Name),
 	)
-	restapi.NewRouter(srv.App, cfg, proxySvc, l)
+	restapi.NewRouter(srv.App, cfg, proxySvc, uth, l)
 	srv.Start()
 
 	interrupt := make(chan os.Signal, 1)
