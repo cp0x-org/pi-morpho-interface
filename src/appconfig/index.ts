@@ -3,7 +3,7 @@ export const Arbitrum = 42161;
 export const Base = 8453;
 export const AnvilTest = 1222;
 export const TenderlyTest = 1999999;
-import { mainnet, base, polygon, unichain } from 'wagmi/chains';
+import { mainnet, base, polygon, unichain, xLayer } from 'wagmi/chains';
 import { getChainAddress } from '@morpho-org/morpho-ts';
 
 export const appChainConfig = {
@@ -25,6 +25,13 @@ export const appChainConfig = {
   [unichain.id]: {
     contracts: {
       Morpho: '0x8f5ae9cddb9f68de460c77730b018ae7e04a140a'
+    }
+  },
+  // Not in the installed morpho-ts (2.x); taken from @morpho-org/morpho-ts 4.10 (`blue` of ChainId.XLayerMainnet).
+  // Its adaptiveCurveIrm there matches the irm_address of every X Layer market in the Morpho API.
+  [xLayer.id]: {
+    contracts: {
+      Morpho: '0xeb00C490E888286357dC5B0a35D37D9260D11Ab5'
     }
   }
 } as const;

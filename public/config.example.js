@@ -19,6 +19,8 @@ window.APP_CONFIG = {
     143: ['https://rpc.monad.xyz', 'https://rpc1.monad.xyz'], // Monad
     988: 'https://rpc.stable.xyz', // Stable
     4217: 'https://rpc.tempo.xyz', // Tempo
-    4663: 'https://rpc.mainnet.chain.robinhood.com' // Robinhood Chain
+    4663: 'https://rpc.mainnet.chain.robinhood.com', // Robinhood Chain
+    5042: 'https://rpc.mainnet.arc.io', // Arc
+    196: 'https://rpc.xlayer.tech' // X Layer (Ankr: https://rpc.ankr.com/xlayer/<key>)
   }
 };

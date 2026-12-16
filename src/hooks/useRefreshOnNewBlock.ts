@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useBlockNumber } from 'wagmi';
 
 import { invalidateChainReads } from 'utils/onchainQueries';
+import { isSupportedChainId } from '@/chains/supported';
 
 /**
  * Re-reads every on-screen contract read on `chainId` whenever the chain produces a block.
@@ -14,7 +15,13 @@ import { invalidateChainReads } from 'utils/onchainQueries';
  */
 export const useRefreshOnNewBlock = (chainId?: number) => {
   const queryClient = useQueryClient();
-  const { data: blockNumber } = useBlockNumber({ chainId, watch: true, query: { enabled: !!chainId } });
+  // wagmi throws ChainNotConfiguredError when it is asked to watch a chain it does not know: that took the page down.
+  const watchable = isSupportedChainId(chainId);
+  const { data: blockNumber } = useBlockNumber({
+    chainId: watchable ? chainId : undefined,
+    watch: watchable,
+    query: { enabled: watchable }
+  });
   const lastSeen = useRef<{ chainId: number; blockNumber: bigint } | undefined>(undefined);
 
   useEffect(() => {

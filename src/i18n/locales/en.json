@@ -858,7 +858,9 @@
     "e401": "Error 401 - You aren't authorized to see this",
     "e503": "Error 503 - Looks like our API is down",
     "e418": "Error 418 - Contact administrator",
-    "maintenance": "Under Maintenance"
+    "maintenance": "Under Maintenance",
+    "unexpected": "Something went wrong on this page.",
+    "reload": "Reload the page"
   },
   "Dashboard": "Dashboard",
   "more-items": "More Items",

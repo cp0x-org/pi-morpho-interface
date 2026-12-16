@@ -2,6 +2,7 @@ import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 
 // material-ui
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 
 // third party
 import { FormattedMessage } from 'react-intl';
@@ -45,9 +46,18 @@ export default function ErrorBoundary() {
     }
   }
 
+  // A render error (not a route response): keep the details in the console for whoever reports it.
+  console.error(error);
   return (
-    <Alert color="error">
-      <FormattedMessage id="errors.maintenance" />
+    <Alert
+      color="error"
+      action={
+        <Button color="inherit" size="small" onClick={() => window.location.reload()}>
+          <FormattedMessage id="errors.reload" />
+        </Button>
+      }
+    >
+      <FormattedMessage id="errors.unexpected" />
     </Alert>
   );
 }

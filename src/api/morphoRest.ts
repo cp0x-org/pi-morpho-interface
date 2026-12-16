@@ -4,6 +4,7 @@ import type { MarketDirectory, MarketInterface } from 'types/market';
 import type { Vault, VaultDirectory, VaultVersion } from 'types/vaults';
 import type { MorphoUser, UserMarketPosition, UserVaultPosition } from 'types/morpho';
 import { ApiUrls } from './constants';
+import { isSupportedChainId, supportedChains } from '@/chains/supported';
 
 type ApiEnvelope<T> = { data: T; cursor?: string | null };
 type Json = Record<string, any>;
@@ -182,7 +183,8 @@ export const fetchMarkets = async (): Promise<MarketDirectory[]> => {
   const [configs, chainMap] = await Promise.all([
     pages<MarketConfig>('/v0/blue/markets', { listed: 'true' }), getChainNames()
   ]);
-  return configs.map((config) => ({
+  // Markets on chains wagmi does not know cannot be read or traded here: leave them out of the directory.
+  return configs.filter((config) => isSupportedChainId(Number(config.chain_id))).map((config) => ({
     marketId: config.market_id,
     lltv: config.lltv_wad,
     oracle: { address: config.oracle_address },
@@ -217,7 +219,7 @@ export const fetchMarketTokenMetadata = async (markets: MarketDirectory[]): Prom
 
 export const fetchMarketCandidates = async (marketId: string, chainId?: number): Promise<MarketInterface[]> => {
   let configs: MarketConfig[];
-  if (chainId) {
+  if (chainId && isSupportedChainId(chainId)) {
     try {
       configs = [(await marketDetail(chainId, marketId)).data];
     } catch (error) {
@@ -228,7 +230,9 @@ export const fetchMarketCandidates = async (marketId: string, chainId?: number):
     configs = await pages<MarketConfig>('/v0/blue/markets', { listed: 'true' });
   }
   const chainMap = await getChainNames();
-  const candidates = configs.filter((config) => config.market_id.toLowerCase() === marketId.toLowerCase());
+  const candidates = configs.filter(
+    (config) => config.market_id.toLowerCase() === marketId.toLowerCase() && isSupportedChainId(Number(config.chain_id))
+  );
   return mapLimit(candidates, await fanout(4), (config) => mapMarket(config, chainMap));
 };
 
@@ -492,7 +496,7 @@ const mapVault = async (entry: Json, version: VaultVersion, chainMap: Map<number
 
 export const fetchVaults = async (version: VaultVersion): Promise<VaultDirectory[]> => {
   const [entries, chainMap] = await Promise.all([pages<Json>(vaultListPath(version)), getChainNames()]);
-  return entries.map((entry) => {
+  return entries.filter((entry) => isSupportedChainId(Number(entry.chain_id))).map((entry) => {
     const chainId = Number(entry.chain_id);
     const address = String(entry.vault_address ?? entry.address ?? '');
     const assetAddress = String(entry.asset_address ?? '');
@@ -517,12 +521,14 @@ export const fetchVaultMetrics = async (vaults: VaultDirectory[]): Promise<Vault
 };
 
 export const fetchVault = async (address: string, chainId?: number): Promise<Vault | undefined> => {
+  // A vault on a chain the interface does not configure is shown as not found rather than crashing the page.
+  if (chainId !== undefined && !isSupportedChainId(chainId)) return undefined;
   const [chainMap, versions] = await Promise.all([getChainNames(), Promise.resolve(['v1', 'v2'] as VaultVersion[])]);
   for (const version of versions) {
     let id = chainId;
     if (!id) {
       const matches = await get<ApiEnvelope<Json[]>>(vaultListPath(version), {
-        chain_ids: Array.from(chainMap.keys()).join(','), vault_addresses: address, limit: 100
+        chain_ids: supportedChains.map((chain) => chain.id).join(','), vault_addresses: address, limit: 100
       });
       id = Number(matches.data?.find((entry) => String(entry.vault_address).toLowerCase() === address.toLowerCase())?.chain_id);
     }
