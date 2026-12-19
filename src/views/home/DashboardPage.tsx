@@ -15,8 +15,7 @@ import {
   Paper,
   Typography,
   CircularProgress,
-  Chip,
-  Link
+  Chip
 } from '@mui/material';
 import { visuallyHidden } from 'utils/a11y';
 import { userPositionsQuery } from '@/api/userPositions';
@@ -28,6 +27,8 @@ import { AccountLookup } from 'components/ViewedAccount';
 import { CuratorIcon } from 'components/CuratorIcon';
 import type { VaultCurator } from 'types/morpho';
 import { TokenIcon } from 'components/TokenIcon';
+import { TokenPairIcon } from 'components/TokenPairIcon';
+import { DASHBOARD_NAME_COLUMN_SX, TruncatedName } from './components/DashboardNameColumn';
 import { getChainName } from 'utils/chains';
 import { routes } from 'utils/routes';
 import { withViewedAccount } from 'utils/viewedAccount';
@@ -46,6 +47,8 @@ interface MorphoPositionsData {
   marketId: string;
   collateralSymbol: string;
   loanSymbol: string;
+  collateralLogoURI?: string;
+  loanLogoURI?: string;
   collateralBalance: string;
   loanBalance: string;
   collateralDecimal: number;
@@ -89,6 +92,8 @@ export default function DashboardPage() {
         marketId: position.market.marketId,
         collateralSymbol: position.market.collateralAsset.symbol,
         loanSymbol: position.market.loanAsset.symbol,
+        collateralLogoURI: position.market.collateralAsset.logoURI,
+        loanLogoURI: position.market.loanAsset.logoURI,
         collateralBalance: position.state.collateral || '0',
         loanBalance: position.state.borrowAssets || '0',
         collateralDecimal: position.market.collateralAsset.decimals,
@@ -287,7 +292,7 @@ export default function DashboardPage() {
                   >
                     <TableHead>
                       <TableRow>
-                        <TableCell>
+                        <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
                           <FormattedMessage id="table.vault" />
                         </TableCell>
                         <TableCell>
@@ -312,27 +317,31 @@ export default function DashboardPage() {
                           onClick={isOther ? undefined : () => navigate(routes.vault(position.vault.address, chainId, position.vault.name))}
                           sx={{ cursor: isOther ? undefined : 'pointer' }}
                         >
-                          <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <TokenIcon symbol={position.vault.asset.symbol} />
-                              {isOther ? (
-                                position.vault.name || shortenAddress(position.vault.address)
-                              ) : (
-                                <Link
-                                  component={RouterLink}
-                                  to={routes.vault(position.vault.address, chainId, position.vault.name)}
-                                  color="inherit"
-                                  underline="none"
-                                  onClick={(e) => e.stopPropagation()}
-                                  aria-label={intl.formatMessage(
-                                    { id: 'dashboard.openVaultAria' },
-                                    { name: position.vault.name || shortenAddress(position.vault.address), network: getChainName(chainId) }
-                                  )}
-                                >
-                                  {position.vault.name || shortenAddress(position.vault.address)}
-                                </Link>
-                              )}
-                              <VaultVersionChip version={position.vault.version} />
+                          <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                              <TokenIcon
+                                symbol={position.vault.asset.symbol}
+                                sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}
+                              />
+                              <TruncatedName
+                                text={position.vault.name || shortenAddress(position.vault.address)}
+                                to={isOther ? undefined : routes.vault(position.vault.address, chainId, position.vault.name)}
+                                onClick={(e) => e.stopPropagation()}
+                                ariaLabel={
+                                  isOther
+                                    ? undefined
+                                    : intl.formatMessage(
+                                        { id: 'dashboard.openVaultAria' },
+                                        {
+                                          name: position.vault.name || shortenAddress(position.vault.address),
+                                          network: getChainName(chainId)
+                                        }
+                                      )
+                                }
+                              />
+                              <Box component="span" sx={{ flexShrink: 0, display: 'inline-flex' }}>
+                                <VaultVersionChip version={position.vault.version} />
+                              </Box>
                             </Box>
                           </TableCell>
                           <TableCell>
@@ -397,7 +406,7 @@ function VariablePositionsTable({
         >
           <TableHead>
             <TableRow>
-              <TableCell>
+              <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
                 <FormattedMessage id="table.market" />
               </TableCell>
               {isOther && (
@@ -437,26 +446,30 @@ function VariablePositionsTable({
                   onClick={() => navigate(manageHref)}
                   sx={{ cursor: 'pointer' }}
                 >
-                  <TableCell>
-                    <Link
-                      component={RouterLink}
-                      to={manageHref}
-                      color="inherit"
-                      underline="none"
-                      onClick={(event) => event.stopPropagation()}
-                      aria-label={intl.formatMessage(
-                        { id: 'dashboard.openMarketAria' },
-                        { pair: `${position.collateralSymbol}/${position.loanSymbol}`, network: getChainName(position.chainId) }
-                      )}
-                    >
-                      {position.collateralSymbol}/{position.loanSymbol}
-                    </Link>
+                  <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                      <TokenPairIcon
+                        primarySymbol={position.collateralSymbol}
+                        secondarySymbol={position.loanSymbol}
+                        primaryLogoURI={position.collateralLogoURI}
+                        secondaryLogoURI={position.loanLogoURI}
+                      />
+                      <TruncatedName
+                        text={`${position.collateralSymbol}/${position.loanSymbol}`}
+                        to={manageHref}
+                        onClick={(event) => event.stopPropagation()}
+                        ariaLabel={intl.formatMessage(
+                          { id: 'dashboard.openMarketAria' },
+                          { pair: `${position.collateralSymbol}/${position.loanSymbol}`, network: getChainName(position.chainId) }
+                        )}
+                      />
+                    </Box>
                   </TableCell>
                   {isOther && <TableCell>{getChainName(position.chainId)}</TableCell>}
                   <TableCell>
                     {Number(position.collateralBalance) > 0 ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <TokenIcon symbol={position.collateralSymbol} avatarProps={{ alt: '' }} />
+                        <TokenIcon symbol={position.collateralSymbol} logoURI={position.collateralLogoURI} avatarProps={{ alt: '' }} />
                         {formatTokenAmount(
                           position.collateralBalance,
                           position.collateralDecimal,
@@ -471,7 +484,7 @@ function VariablePositionsTable({
                   <TableCell>
                     {hasDebt ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <TokenIcon symbol={position.loanSymbol} avatarProps={{ alt: '' }} />
+                        <TokenIcon symbol={position.loanSymbol} logoURI={position.loanLogoURI} avatarProps={{ alt: '' }} />
                         {formatTokenAmount(position.loanBalance, position.loanDecimal, position.loanDecimal / DECIMALS_SCALE_FACTOR)}{' '}
                         {position.loanSymbol}
                       </Box>

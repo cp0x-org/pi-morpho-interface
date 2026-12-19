@@ -1,12 +1,11 @@
-import { Link as RouterLink } from 'react-router-dom';
 import { formatUnits } from 'viem';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
-import Link from '@mui/material/Link';
 import { Chip, CircularProgress, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 
 import { ChainIcon } from 'components/ChainIcon';
 import { TokenIcon } from 'components/TokenIcon';
+import { DASHBOARD_NAME_COLUMN_SX, TruncatedName } from '../components/DashboardNameColumn';
 import type { FixedOpenOrder } from 'hooks/midnight/useMidnightOpenOrders';
 import type { TokenMetadata } from 'hooks/midnight/useTokensMetadata';
 import { visuallyHidden } from 'utils/a11y';
@@ -85,7 +84,7 @@ export default function FixedOrdersTable({
         <Table sx={{ minWidth: 900 }} aria-label={intl.formatMessage({ id: 'fixed.orders.tableAria' })}>
           <TableHead>
             <TableRow>
-              <TableCell>
+              <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
                 <FormattedMessage id="fixed.orders.market" />
               </TableCell>
               <TableCell>
@@ -144,26 +143,26 @@ export default function FixedOrdersTable({
 
               return (
                 <TableRow key={`${order.chainId}:${order.group}`}>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
                       {markets.map((market) => (
-                        <Box key={market.offer.marketId} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <TokenIcon symbol={loanSymbol} logoURI={loan?.logoURI} avatarProps={{ alt: '' }} />
-                          <Box>
-                            {readOnly ? (
-                              market.pair
-                            ) : (
-                              <Link
-                                component={RouterLink}
-                                to={market.href}
-                                color="inherit"
-                                underline="hover"
-                                aria-label={intl.formatMessage({ id: 'fixed.positions.openAria' }, { pair: market.pair })}
-                              >
-                                {market.pair}
-                              </Link>
-                            )}
-                            <Typography variant="body2" color="text.secondary">
+                        <Box key={market.offer.marketId} sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                          <TokenIcon
+                            symbol={loanSymbol}
+                            logoURI={loan?.logoURI}
+                            sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}
+                            avatarProps={{ alt: '' }}
+                          />
+                          <Box sx={{ minWidth: 0, flex: 1 }}>
+                            <TruncatedName
+                              text={market.pair}
+                              to={readOnly ? undefined : market.href}
+                              underline="hover"
+                              ariaLabel={
+                                readOnly ? undefined : intl.formatMessage({ id: 'fixed.positions.openAria' }, { pair: market.pair })
+                              }
+                            />
+                            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'break-word' }}>
                               {market.collateralParams ? (
                                 <FormattedMessage
                                   id="fixed.orders.marketDetails"
