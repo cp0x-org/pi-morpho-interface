@@ -166,8 +166,18 @@ const mapMarket = async (config: MarketConfig, chainMap: Map<number, string>): P
     price: String(price), marketId: config.market_id, lltv: config.lltv_wad,
     oracle: { address: config.oracle_address }, irmAddress: config.irm_address,
     chain: { id: Number(config.chain_id), network: chainMap.get(Number(config.chain_id)) ?? String(config.chain_id) },
-    loanAsset: { address: config.loan_token, symbol: String(loan.symbol ?? ''), decimals: loanDecimals },
-    collateralAsset: { address: config.collateral_token, symbol: String(collateral.symbol ?? ''), decimals: collateralDecimals },
+    loanAsset: {
+      address: config.loan_token,
+      symbol: String(loan.symbol ?? ''),
+      decimals: loanDecimals,
+      logoURI: typeof loan.logo_uri === 'string' && loan.logo_uri ? loan.logo_uri : undefined
+    },
+    collateralAsset: {
+      address: config.collateral_token,
+      symbol: String(collateral.symbol ?? ''),
+      decimals: collateralDecimals,
+      logoURI: typeof collateral.logo_uri === 'string' && collateral.logo_uri ? collateral.logo_uri : undefined
+    },
     state: {
       borrowAssets: Number(state.total_borrow_assets ?? 0), supplyAssets: Number(state.total_supply_assets ?? 0), fee: n(state.fee_wad) / 1e18,
       utilization: supplyAssets ? borrowAssets / supplyAssets : 0,
@@ -574,7 +584,7 @@ export const fetchUserPositions = async (chainId: number, address: Address): Pro
       : null;
     const collateralUsdPrice = n(collateralPriceResult?.data?.price);
     return {
-      healthFactor, market: { marketId: row.market_id, collateralAsset: { address: market.collateralAsset.address, name: market.collateralAsset.symbol, symbol: market.collateralAsset.symbol, decimals: market.collateralAsset.decimals }, loanAsset: { address: market.loanAsset.address, name: market.loanAsset.symbol, symbol: market.loanAsset.symbol, decimals: market.loanAsset.decimals }, state: { borrowApy: String(market.state.netBorrowApy) } },
+      healthFactor, market: { marketId: row.market_id, collateralAsset: { address: market.collateralAsset.address, name: market.collateralAsset.symbol, symbol: market.collateralAsset.symbol, decimals: market.collateralAsset.decimals, logoURI: market.collateralAsset.logoURI }, loanAsset: { address: market.loanAsset.address, name: market.loanAsset.symbol, symbol: market.loanAsset.symbol, decimals: market.loanAsset.decimals, logoURI: market.loanAsset.logoURI }, state: { borrowApy: String(market.state.netBorrowApy) } },
       state: { borrowAssets: String(borrowedRaw), borrowAssetsUsd: String(borrowed * Number(market.price)), supplyAssets: String(suppliedRaw), supplyAssetsUsd: String(supplied * Number(market.price)), collateral: String(collateralRaw), collateralUsd: String(tokenAmount(String(collateralRaw), market.collateralAsset.decimals) * collateralUsdPrice) }
     };
   });

@@ -1,12 +1,12 @@
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { formatUnits, isAddressEqual } from 'viem';
 import { FormattedMessage, useIntl } from 'react-intl';
 import Box from '@mui/material/Box';
-import Link from '@mui/material/Link';
 import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 
 import { ChainIcon } from 'components/ChainIcon';
 import { TokenIcon } from 'components/TokenIcon';
+import { DASHBOARD_NAME_COLUMN_SX, TruncatedName } from '../components/DashboardNameColumn';
 import type { TokenMetadata } from 'hooks/midnight/useTokensMetadata';
 import type { MidnightUserPosition } from 'types/midnight';
 import { getChainName } from 'utils/chains';
@@ -59,7 +59,7 @@ export default function FixedPositionsTable({ positions, getToken, nowSec, readO
       <Table sx={{ minWidth: 800 }} aria-label={intl.formatMessage({ id: 'fixed.positions.tableAria' })}>
         <TableHead>
           <TableRow>
-            <TableCell>
+            <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
               <FormattedMessage id="fixed.positions.market" />
             </TableCell>
             <TableCell>
@@ -109,25 +109,22 @@ export default function FixedPositionsTable({ positions, getToken, nowSec, readO
                 onClick={readOnly ? undefined : () => navigate(href)}
                 sx={{ cursor: readOnly ? undefined : 'pointer' }}
               >
-                <TableCell>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <TokenIcon symbol={loanSymbol} logoURI={loan?.logoURI} avatarProps={{ alt: '' }} />
-                    <Box>
-                      {readOnly ? (
-                        pair
-                      ) : (
-                        <Link
-                          component={RouterLink}
-                          to={href}
-                          color="inherit"
-                          underline="none"
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={intl.formatMessage({ id: 'fixed.positions.openAria' }, { pair })}
-                        >
-                          {pair}
-                        </Link>
-                      )}
-                      <Typography variant="body2" color="text.secondary">
+                <TableCell sx={DASHBOARD_NAME_COLUMN_SX}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
+                    <TokenIcon
+                      symbol={loanSymbol}
+                      logoURI={loan?.logoURI}
+                      sx={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}
+                      avatarProps={{ alt: '' }}
+                    />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <TruncatedName
+                        text={pair}
+                        to={readOnly ? undefined : href}
+                        onClick={(e) => e.stopPropagation()}
+                        ariaLabel={readOnly ? undefined : intl.formatMessage({ id: 'fixed.positions.openAria' }, { pair })}
+                      />
+                      <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'break-word' }}>
                         {maturity.date} · {maturity.relative}
                       </Typography>
                     </Box>
