@@ -6,6 +6,7 @@ export interface MorphoAsset {
   name: string;
   decimals: number;
   symbol: string;
+  logoURI?: string;
 }
 
 /**
