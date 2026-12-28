@@ -1,10 +1,20 @@
 import { type ReactNode } from "react";
-type NavLink = {
+export type NavLink = {
     label: string;
     href: string;
     active?: boolean;
     newTab?: boolean;
+    /** Image URL shown before the label in a dropdown; the label's first letter stands in if it fails to load. */
+    icon?: string;
+    /** Second line under the label in a dropdown. */
+    description?: string;
 };
+/** A header entry that opens a dropdown of links; it shows a down chevron next to its label. */
+export type NavGroup = {
+    label: string;
+    items: NavLink[];
+};
+export type NavItem = NavLink | NavGroup;
 /** Translated strings of the shell's own controls; the interface passes its own language. */
 export interface ShellLabels {
     menu: string;
@@ -19,7 +29,7 @@ export interface ShellLabels {
 export interface AppShellProps {
     product: string;
     homeHref?: string;
-    nav: NavLink[];
+    nav: NavItem[];
     actions?: ReactNode;
     footerLinks?: {
         label: string;
@@ -39,4 +49,3 @@ export interface AppShellProps {
     children: ReactNode;
 }
 export declare function AppShell({ product, homeHref, nav, actions, footerLinks, donate, socials, labels, children }: AppShellProps): import("react").JSX.Element;
-export {};
