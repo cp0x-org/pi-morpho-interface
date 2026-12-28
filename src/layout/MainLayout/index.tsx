@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { matchPath, Outlet, useHref, useLocation, useNavigate } from 'react-router-dom';
-import { AppShell } from '@cp0x/pi-ui';
+import { AppShell, cp0xNav } from '@cp0x/pi-ui';
 
 // material-ui
 import { styled, useTheme } from '@mui/material/styles';
@@ -12,7 +12,6 @@ import Tab from '@mui/material/Tab';
 
 // project imports
 import { donate, footerLinks, socials } from './Footer';
-import { menuItems } from './Header/MenuItems';
 import ConnectButtonCustom from 'components/ConnectButtonCustom';
 import LanguageSwitcher from 'components/LanguageSwitcher';
 import Loader from 'ui-component/Loader';
@@ -81,11 +80,8 @@ export default function MainLayout() {
     navigate(tabs[newValue].path);
   };
 
-  const nav = menuItems.map(({ titleId, href, opensInNewTab }) => ({
-    label: intl.formatMessage({ id: titleId }),
-    href: href === '/' ? homeHref : href,
-    newTab: opensInNewTab === true
-  }));
+  // The header menus shared by all cp0x interfaces: Permissionless, Tools, Dashboards, Explore cp0x.
+  const nav = cp0xNav(intl.locale);
   const socialLinks = socials.map(({ labelId, ...social }) => ({ ...social, label: intl.formatMessage({ id: labelId }) }));
   const localizedFooterLinks = footerLinks.map(({ href, label, labelId }) => ({
     href,
