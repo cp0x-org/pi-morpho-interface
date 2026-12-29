@@ -146,8 +146,8 @@ export default function MainLayout() {
       <AppShell
         product="Morpho"
         homeHref={homeHref}
-        // Below 1200 px the links, the wallet and the language switch do not fit one row: the burger takes over.
-        menu={<cp0x-site-menu locale={intl.locale} mobile-below={1199} />}
+        // The short header: cp0x, Permissionless Interfaces and More leave room for the wallet and the language switch.
+        menu={<cp0x-site-menu locale={intl.locale} compact />}
         labels={{
           menu: intl.formatMessage({ id: 'nav.openMenu' }),
           closeMenu: intl.formatMessage({ id: 'nav.closeMenu' }),
