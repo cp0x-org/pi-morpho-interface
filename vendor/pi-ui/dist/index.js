@@ -1105,37 +1105,37 @@ function Ue() {
 	});
 }
 var X = {
-	shell: "_shell_tz4to_1",
-	header: "_header_tz4to_10",
-	brand: "_brand_tz4to_46",
-	wordmark: "_wordmark_tz4to_53",
-	product: "_product_tz4to_57",
-	desktopNav: "_desktopNav_tz4to_67",
-	navLink: "_navLink_tz4to_73",
-	group: "_group_tz4to_89",
-	groupTrigger: "_groupTrigger_tz4to_93",
-	chevron: "_chevron_tz4to_110",
-	footer: "_footer_tz4to_127",
-	address: "_address_tz4to_128",
-	actions: "_actions_tz4to_133",
-	mobileNav: "_mobileNav_tz4to_141",
-	menu: "_menu_tz4to_145",
-	groupMenu: "_groupMenu_tz4to_180",
-	richLink: "_richLink_tz4to_198",
-	itemIcon: "_itemIcon_tz4to_206",
-	itemIconImage: "_itemIconImage_tz4to_223",
-	itemText: "_itemText_tz4to_235",
-	itemTitle: "_itemTitle_tz4to_242",
-	itemDescription: "_itemDescription_tz4to_249",
-	groupItems: "_groupItems_tz4to_267",
-	main: "_main_tz4to_271",
-	footerRow: "_footerRow_tz4to_284",
-	footerItem: "_footerItem_tz4to_293",
-	separator: "_separator_tz4to_304",
-	socials: "_socials_tz4to_309",
-	copied: "_copied_tz4to_338",
-	donation: "_donation_tz4to_345",
-	copyFailed: "_copyFailed_tz4to_355"
+	shell: "_shell_r88kq_1",
+	header: "_header_r88kq_10",
+	brand: "_brand_r88kq_48",
+	wordmark: "_wordmark_r88kq_55",
+	product: "_product_r88kq_59",
+	desktopNav: "_desktopNav_r88kq_69",
+	navLink: "_navLink_r88kq_75",
+	group: "_group_r88kq_91",
+	groupTrigger: "_groupTrigger_r88kq_95",
+	chevron: "_chevron_r88kq_112",
+	footer: "_footer_r88kq_129",
+	address: "_address_r88kq_130",
+	actions: "_actions_r88kq_135",
+	mobileNav: "_mobileNav_r88kq_143",
+	menu: "_menu_r88kq_147",
+	groupMenu: "_groupMenu_r88kq_182",
+	richLink: "_richLink_r88kq_200",
+	itemIcon: "_itemIcon_r88kq_208",
+	itemIconImage: "_itemIconImage_r88kq_225",
+	itemText: "_itemText_r88kq_237",
+	itemTitle: "_itemTitle_r88kq_244",
+	itemDescription: "_itemDescription_r88kq_251",
+	groupItems: "_groupItems_r88kq_269",
+	main: "_main_r88kq_273",
+	footerRow: "_footerRow_r88kq_286",
+	footerItem: "_footerItem_r88kq_295",
+	separator: "_separator_r88kq_306",
+	socials: "_socials_r88kq_311",
+	copied: "_copied_r88kq_340",
+	donation: "_donation_r88kq_347",
+	copyFailed: "_copyFailed_r88kq_357"
 };
 // src/shell/AppShell.tsx
 function We(e) {
@@ -1411,19 +1411,19 @@ function et({ footerLinks: e = [], donate: t = [], socials: n = [], labels: r })
 		})
 	});
 }
-function tt({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i, donate: a, socials: o, labels: s = Ge, children: d }) {
-	let f = U() !== "desktop", m = p(null), h = p(null);
+function tt({ product: e, homeHref: t = "/", nav: n = [], menu: r, actions: i, footerLinks: a, donate: o, socials: s, labels: d = Ge, children: f }) {
+	let m = U() !== "desktop", h = p(null), g = p(null);
 	return u(() => {
-		let e = m.current, t = h.current;
+		let e = h.current, t = g.current;
 		if (!e || !t || typeof ResizeObserver > "u") return;
 		let n = () => e.style.setProperty("--pi-shell-header-h", t.offsetHeight + "px"), r = new ResizeObserver(n);
 		return r.observe(t), n(), () => r.disconnect();
 	}, []), /* @__PURE__ */ l("div", {
-		ref: m,
+		ref: h,
 		className: X.shell,
 		children: [
 			/* @__PURE__ */ l("header", {
-				ref: h,
+				ref: g,
 				className: X.header,
 				children: [
 					/* @__PURE__ */ l("div", {
@@ -1437,35 +1437,36 @@ function tt({ product: e, homeHref: t = "/", nav: n, actions: r, footerLinks: i,
 							children: e
 						})]
 					}),
-					!f && /* @__PURE__ */ c("nav", {
+					r,
+					r === void 0 && !m && /* @__PURE__ */ c("nav", {
 						className: X.desktopNav,
-						"aria-label": s.nav,
+						"aria-label": d.nav,
 						children: n.map((e) => We(e) ? /* @__PURE__ */ c(Ye, {
 							group: e,
-							labels: s
+							labels: d
 						}, `group:${e.label}`) : /* @__PURE__ */ c(Q, {
 							nav: [e],
-							labels: s
+							labels: d
 						}, `${e.href}:${e.label}`))
 					}),
 					/* @__PURE__ */ l("div", {
 						className: X.actions,
-						children: [r, f && /* @__PURE__ */ c(Ze, {
+						children: [i, r === void 0 && m && /* @__PURE__ */ c(Ze, {
 							nav: n,
-							labels: s
+							labels: d
 						})]
 					})
 				]
 			}),
 			/* @__PURE__ */ c("main", {
 				className: X.main,
-				children: d
+				children: f
 			}),
 			/* @__PURE__ */ c(et, {
-				footerLinks: i,
-				donate: a,
-				socials: o,
-				labels: s
+				footerLinks: a,
+				donate: o,
+				socials: s,
+				labels: d
 			})
 		]
 	});
