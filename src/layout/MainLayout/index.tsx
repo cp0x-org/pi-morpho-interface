@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react';
 import { matchPath, Outlet, useHref, useLocation, useNavigate } from 'react-router-dom';
-import { AppShell, cp0xNav } from '@cp0x/pi-ui';
+import { AppShell } from '@cp0x/pi-ui';
+// The top menu of cp0x.com, the same in every cp0x interface: registers <cp0x-site-menu>.
+import '@cp0x/site-menu';
+import type {} from '@cp0x/site-menu/react';
 
 // material-ui
 import { styled, useTheme } from '@mui/material/styles';
@@ -80,8 +83,6 @@ export default function MainLayout() {
     navigate(tabs[newValue].path);
   };
 
-  // The header menus shared by all cp0x interfaces: Permissionless, Tools, Dashboards, Explore cp0x.
-  const nav = cp0xNav(intl.locale);
   const socialLinks = socials.map(({ labelId, ...social }) => ({ ...social, label: intl.formatMessage({ id: labelId }) }));
   const localizedFooterLinks = footerLinks.map(({ href, label, labelId }) => ({
     href,
@@ -145,7 +146,8 @@ export default function MainLayout() {
       <AppShell
         product="Morpho"
         homeHref={homeHref}
-        nav={nav}
+        // Below 1200 px the links, the wallet and the language switch do not fit one row: the burger takes over.
+        menu={<cp0x-site-menu locale={intl.locale} mobile-below={1199} />}
         labels={{
           menu: intl.formatMessage({ id: 'nav.openMenu' }),
           closeMenu: intl.formatMessage({ id: 'nav.closeMenu' }),

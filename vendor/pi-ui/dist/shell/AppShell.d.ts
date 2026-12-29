@@ -29,7 +29,13 @@ export interface ShellLabels {
 export interface AppShellProps {
     product: string;
     homeHref?: string;
-    nav: NavItem[];
+    /** The interface's own header entries. Not drawn when `menu` is set. */
+    nav?: NavItem[];
+    /**
+     * A menu that draws itself, put in the header instead of `nav` and its phone menu button: the
+     * `<cp0x-site-menu>` element of `@cp0x/site-menu`, the top menu of cp0x.com.
+     */
+    menu?: ReactNode;
     actions?: ReactNode;
     footerLinks?: {
         label: string;
@@ -48,4 +54,4 @@ export interface AppShellProps {
     labels?: ShellLabels;
     children: ReactNode;
 }
-export declare function AppShell({ product, homeHref, nav, actions, footerLinks, donate, socials, labels, children }: AppShellProps): import("react").JSX.Element;
+export declare function AppShell({ product, homeHref, nav, menu, actions, footerLinks, donate, socials, labels, children }: AppShellProps): import("react").JSX.Element;
