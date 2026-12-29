@@ -15,5 +15,6 @@ export { CopyButton, type CopyButtonProps } from "./ui/CopyButton.js";
 export { Toaster, showToast, dismissToast, type ToastItem, type ToastTone } from "./ui/Toast.js";
 export { useBreakpoint, currentBreakpoint } from "./ui/breakpoint.js";
 export { AppShell, cp0xNav, type AppShellProps, type Cp0xNavLanguage, type NavGroup, type NavItem, type NavLink } from "./shell/index.js";
+export { SiteMenu, siteMenu, type SiteMenuProps, type SiteMenuData, type SiteMenuLink, type SiteMenuOptions } from "./shell/index.js";
 export type * from "./contracts.js";
 export { colors, radius, space, shadow, type, fontWeights, sheetBackground, type TypeVariant } from "./theme/tokens.js";

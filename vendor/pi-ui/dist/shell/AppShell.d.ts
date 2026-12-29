@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { type SiteMenuProps } from "../site-menu/SiteMenu.js";
 export type NavLink = {
     label: string;
     href: string;
@@ -29,7 +30,13 @@ export interface ShellLabels {
 export interface AppShellProps {
     product: string;
     homeHref?: string;
-    nav: NavItem[];
+    /** The interface's own header entries. Not drawn when `siteMenu` is set. */
+    nav?: NavItem[];
+    /**
+     * Draws the top menu of cp0x.com in the header instead of `nav`: its links, the "More" panel and the
+     * phone drawer, the same in every cp0x interface. Pass the interface locale.
+     */
+    siteMenu?: SiteMenuProps;
     actions?: ReactNode;
     footerLinks?: {
         label: string;
@@ -48,4 +55,4 @@ export interface AppShellProps {
     labels?: ShellLabels;
     children: ReactNode;
 }
-export declare function AppShell({ product, homeHref, nav, actions, footerLinks, donate, socials, labels, children }: AppShellProps): import("react").JSX.Element;
+export declare function AppShell({ product, homeHref, nav, siteMenu, actions, footerLinks, donate, socials, labels, children }: AppShellProps): import("react").JSX.Element;

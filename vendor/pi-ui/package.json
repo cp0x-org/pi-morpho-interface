@@ -9,7 +9,7 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "typesVersions": {"*": {"vite": ["./dist/vite.d.ts"], "mui": ["./dist/mui.d.ts"], "rainbowkit": ["./dist/rainbowkit.d.ts"], "tokens": ["./dist/tokens.d.ts"]}},
+  "typesVersions": {"*": {"vite": ["./dist/vite.d.ts"], "mui": ["./dist/mui.d.ts"], "rainbowkit": ["./dist/rainbowkit.d.ts"], "tokens": ["./dist/tokens.d.ts"], "site-menu": ["./dist/site-menu/menu.d.ts"]}},
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -31,7 +31,12 @@
       "types": "./dist/tokens.d.ts",
       "import": "./dist/tokens.js"
     },
+    "./site-menu": {
+      "types": "./dist/site-menu/menu.d.ts",
+      "import": "./dist/site-menu.js"
+    },
     "./style.css": "./dist/style.css",
+    "./site-menu.css": "./dist/site-menu.css",
     "./fonts.css": "./dist/fonts.css"
   },
   "scripts": {

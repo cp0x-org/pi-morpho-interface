@@ -1,0 +1,480 @@
+/*
+ * The top menu of cp0x.com, ported from cp0x-org/cp0x-com: vue/src/pages/front/layout.vue,
+ * vue/src/pages/front/components/MoreMenu.vue and vue/src/components/ui/navigation_link/navigation_link.vue.
+ * Class names and values are the site's own, kept apart from a host page by the .cp0x-site-menu class
+ * every part carries. The site's SCSS variables are written out: $color-font-white #ededed,
+ * $table-font-header-color #7a8d9a, $color-cp0x #28e5e5, $background-main-top #1e1e26.
+ * Plain CSS on purpose (no CSS Modules): the Vue site can load this file as it is.
+ */
+
+/* Space Mono (OFL-1.1), the face of the site's header links. */
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./SpaceMono-Regular.woff2") format("woff2");
+}
+
+/* ---- the row of header links (layout.vue .desktop-menu, .mobile-menu) ---- */
+
+.cp0x-site-menu.desktop-menu {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.cp0x-site-menu.desktop-menu a {
+  width: max-content;
+}
+
+.cp0x-site-menu.desktop-menu .nav-link {
+  margin-right: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The burger closes the header row, after the host's own controls. */
+.cp0x-site-menu.mobile-menu {
+  order: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.cp0x-site-menu .navigation-link {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 400;
+  font-family: "Space Mono", "Montserrat", sans-serif;
+  color: #ededed;
+  text-decoration: none;
+  text-align: inherit;
+  opacity: 0.8;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.cp0x-site-menu .navigation-link:hover,
+.cp0x-site-menu .navigation-link.active {
+  opacity: 1;
+}
+
+/* ---- the "More" entry (layout.vue) ---- */
+
+.cp0x-site-menu.desktop-menu .nav-dropdown-wrapper {
+  position: relative;
+  display: inline-block;
+  margin-right: 14px;
+}
+
+.cp0x-site-menu.desktop-menu .nav-more-trigger {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cp0x-site-menu.desktop-menu .nav-link-dropdown {
+  margin-right: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cp0x-site-menu.desktop-menu .nav-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cp0x-site-menu.desktop-menu .nav-dropdown-chevron {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.cp0x-site-menu.desktop-menu .nav-dropdown-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ---- the panel (MoreMenu.vue) ---- */
+
+.cp0x-site-menu.more-menu {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  font-variant-numeric: slashed-zero;
+  color: #ededed;
+  text-align: start;
+}
+
+.cp0x-site-menu.more-menu:not(.more-menu--mobile) {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-12px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+  visibility: hidden;
+}
+
+.cp0x-site-menu.more-menu:not(.more-menu--mobile).is-open {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+}
+
+.cp0x-site-menu.more-menu:not(.more-menu--mobile) .more-menu__inner {
+  box-sizing: border-box;
+  max-height: calc(100vh / var(--ui-zoom, 1) - var(--pi-shell-header-h, 64px) - 16px);
+  max-height: calc(100dvh / var(--ui-zoom, 1) - var(--pi-shell-header-h, 64px) - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile {
+  position: relative;
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  pointer-events: auto;
+  padding: 8px 8px 16px;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__inner {
+  padding: 12px 8px 8px;
+  border-radius: 12px;
+  background: rgba(35, 35, 44, 0.55);
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__tab {
+  flex: 1 1 0;
+  min-width: max-content;
+  margin: 0;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #7a8d9a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__tab.is-active {
+  color: #ededed;
+  background: rgba(57, 69, 75, 0.45);
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__tab-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.cp0x-site-menu.more-menu.more-menu--mobile .more-menu__footer {
+  justify-content: center;
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.cp0x-site-menu.more-menu .more-menu__bridge {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  right: 0;
+  height: 20px;
+}
+
+.cp0x-site-menu.more-menu .more-menu__inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 28px 24px 20px;
+  background: rgba(30, 30, 38, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(57, 69, 75, 0.6);
+  border-radius: 8px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.cp0x-site-menu.more-menu .more-menu__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(57, 69, 75, 0.55);
+}
+
+.cp0x-site-menu.more-menu .more-menu__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #ededed;
+}
+
+.cp0x-site-menu.more-menu .more-menu__subtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 400;
+  color: #7a8d9a;
+}
+
+.cp0x-site-menu.more-menu .more-menu__columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 24px;
+}
+
+@media screen and (max-width: 1100px) {
+  .more-menu .more-menu__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.cp0x-site-menu.more-menu .more-menu__column-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: inherit;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 10px;
+  margin: 0 -10px 2px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  opacity: 1;
+  transition: background 0.15s ease;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link--solo {
+  align-items: center;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link--solo .more-menu__link-text {
+  padding-top: 0;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link:hover {
+  background: rgba(57, 69, 75, 0.35);
+  opacity: 1;
+}
+
+.cp0x-site-menu.more-menu .more-menu__icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(57, 69, 75, 0.45);
+  border: 1px solid rgba(82, 95, 102, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.cp0x-site-menu.more-menu .more-menu__icon--image {
+  background: none;
+  border: none;
+}
+
+.cp0x-site-menu.more-menu .more-menu__icon-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cp0x-site-menu.more-menu .more-menu__icon-letter {
+  font-size: 13px;
+  font-weight: 600;
+  color: #28e5e5;
+  line-height: 1;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link-title {
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.3;
+  color: #ededed;
+}
+
+.cp0x-site-menu.more-menu .more-menu__link-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #7a8d9a;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cp0x-site-menu.more-menu .more-menu__footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(57, 69, 75, 0.55);
+}
+
+.cp0x-site-menu.more-menu .more-menu__community {
+  margin-right: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #7a8d9a;
+}
+
+.cp0x-site-menu.more-menu .more-menu__social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: #ededed;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.cp0x-site-menu.more-menu .more-menu__social:hover {
+  color: #28e5e5;
+  background: rgba(57, 69, 75, 0.35);
+}
+
+/* ---- phones: the burger and the drawer (layout.vue) ---- */
+
+.cp0x-site-menu .burger-menu {
+  width: 30px;
+  height: 25px;
+  position: relative;
+  cursor: pointer;
+}
+
+.cp0x-site-menu .burger-menu span {
+  display: block;
+  position: absolute;
+  height: 2px;
+  width: 100%;
+  background: #39454b;
+  border-radius: 1px;
+  transition: 0.25s ease-in-out;
+}
+
+.cp0x-site-menu .burger-menu span:nth-child(1) {
+  top: 1px;
+}
+
+.cp0x-site-menu .burger-menu span:nth-child(2) {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.cp0x-site-menu .burger-menu span:nth-child(3) {
+  bottom: 0;
+}
+
+.cp0x-site-menu .burger-menu.is-active span:nth-child(1) {
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.cp0x-site-menu .burger-menu.is-active span:nth-child(2) {
+  opacity: 0;
+}
+
+.cp0x-site-menu .burger-menu.is-active span:nth-child(3) {
+  bottom: 50%;
+  transform: translateY(50%) rotate(-45deg);
+}
+
+.cp0x-site-menu.mobile-nav {
+  /* The site's drawer covers the screen under its fixed toolbar; here it starts where the header ends
+     (the component sets `top`), so it needs no layer above the header. */
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-menu, 40);
+  background: #1e1e26;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cp0x-site-menu .mobile-nav__content {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100%;
+}
+
+.cp0x-site-menu .mobile-nav__items {
+  padding: 16px;
+  flex: 1;
+}
+
+.cp0x-site-menu .mobile-nav__item {
+  display: block;
+  font-size: 18px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-radius: 8px;
+}
