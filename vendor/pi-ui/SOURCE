@@ -1,4 +1,4 @@
-Source: cp0x pi-ui (https://github.com/cp0x-org/pi-ui), commit fc7119c (29.12.2026), branch feat/site-menu.
+Source: cp0x pi-ui (https://github.com/cp0x-org/pi-ui), commit c2b8693 (29.12.2026), branch feat/site-menu.
 Built with `vite build && tsc -p tsconfig.build.json` from a clean working tree at that commit; vendored so the interface
 builds and runs from this repository alone (no dependency on a cp0x registry, repo or path outside the project).
 License: Apache-2.0 (LICENSE, NOTICE); fonts Cp0xGrotesk under OFL (dist/OFL.txt).

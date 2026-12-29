@@ -25,7 +25,7 @@ var e = [
 			ru: "Отчеты",
 			zh: "报告"
 		},
-		path: "/reports"
+		path: "/docs/reports/2025"
 	},
 	{
 		id: "pi",
